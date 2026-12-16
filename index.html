@@ -34,4 +34,34 @@
       <div class="cut-buttons">
         <button class="btn-secondary" onclick="cutDeck(0)">不切牌（直接攤牌）</button>
         <button class="btn-secondary" onclick="cutDeck(1)">切 1 刀（分成 2 疊）</button>
-        <button class="btn-secondary" onclick="cutDeck(2)">切 2 刀（分成 3
+        <button class="btn-secondary" onclick="cutDeck(2)">切 2 刀（分成 3 疊）</button>
+        <button class="btn-secondary" onclick="cutDeck(3)">切 3 刀（分成 4 疊）</button>
+      </div>
+
+      <div id="reorderArea" class="hidden">
+        <h3>請依序點擊牌疊，決定合併順序：</h3>
+        <div id="pilesContainer" class="piles-row"></div>
+        <button id="confirmMergeBtn" class="btn-primary" disabled>確認合併並攤牌</button>
+      </div>
+    </section>
+
+    <!-- 步驟 4：攤牌與抽牌 -->
+    <section id="step4" class="card-box hidden">
+      <h2>步驟 4：憑直覺抽取 <span id="neededCount">0</span> 張牌</h2>
+      <p>已選擇：<span id="pickedCount">0</span> / <span id="neededCountSub">0</span> 張</p>
+      <div id="deckSpread" class="deck-spread"></div>
+    </section>
+
+    <!-- 步驟 5：翻牌與 AI 解讀 -->
+    <section id="step5" class="card-box hidden">
+      <h2>步驟 5：牌面結果與 AI 深度解讀</h2>
+      <div id="drawnCardsDisplay" class="drawn-cards-row"></div>
+      <div id="aiReadingResult" class="reading-box">正在為您連結牌義與問題，請稍候...</div>
+      <button onclick="location.reload()" class="btn-secondary" style="margin-top: 20px;">重新進行一次占卜</button>
+    </section>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
