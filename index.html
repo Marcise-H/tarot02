@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 塔羅占卜原型 (MVP)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔮 AI 塔羅占卜原型測試</h1>
+      <p class="notice">⚠️ 免費 AI 模型服務中，請勿輸入真實姓名或高度敏感隱私。</p>
+    </header>
+
+    <!-- 步驟 1：輸入問題 -->
+    <section id="step1" class="card-box active">
+      <h2>步驟 1：默念並輸入你想占卜的問題</h2>
+      <textarea id="questionInput" rows="3" placeholder="例如：我最近在考慮要不要換新工作，未來三個月的發展如何？"></textarea>
+      <button id="recommendBtn" class="btn-primary">請 AI 推薦適合的牌陣</button>
+    </section>
+
+    <!-- 步驟 2：選擇 AI 推薦牌陣 -->
+    <section id="step2" class="card-box hidden">
+      <h2>步驟 2：選擇占卜牌陣</h2>
+      <p id="aiRecommendReason" class="highlight-text"></p>
+      <div id="spreadOptions" class="grid-list"></div>
+    </section>
+
+    <!-- 步驟 3：洗牌與切牌 -->
+    <section id="step3" class="card-box hidden">
+      <h2>步驟 3：洗牌與切牌儀式</h2>
+      <p>牌組已完成隨機洗牌並賦予正逆位。請選擇切牌方式：</p>
+      <div class="cut-buttons">
+        <button class="btn-secondary" onclick="cutDeck(0)">不切牌（直接攤牌）</button>
+        <button class="btn-secondary" onclick="cutDeck(1)">切 1 刀（分成 2 疊）</button>
+        <button class="btn-secondary" onclick="cutDeck(2)">切 2 刀（分成 3
