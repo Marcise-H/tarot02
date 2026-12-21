@@ -4,12 +4,14 @@ let selectedReader = null;
 let selectedDeck = null;
 let selectedSpread = null;
 let userQuestion = "";
+let recommendedSpreads = [];
 let deckPool = [];
-let cutPiles = [];
 let cutCount = 0;
-let isMerged = false;
+let cutPiles = [];
+let mergeOrder = [];
 let pickedCards = [];
 let isAnimatingRitual = false;
+let revealTimers = [];
 
 const DECK_MASK_MAP = {
   "theme-starry": "linear-gradient(180deg, rgba(30, 58, 138, 0.12), rgba(10, 16, 36, 0.48))",
@@ -37,9 +39,11 @@ function getFallbackImage() {
 }
 
 function getTarotCards() {
-  return Array.isArray(window.TAROT_CARDS)
-    ? window.TAROT_CARDS
-    : (typeof TAROT_CARDS !== "undefined" && Array.isArray(TAROT_CARDS) ? TAROT_CARDS : []);
+  return Array.isArray(window.TAROT_CARDS) ? window.TAROT_CARDS : [];
+}
+
+function getSpreads() {
+  return Array.isArray(window.SPREADS) ? window.SPREADS : [];
 }
 
 function shuffleArray(list) {
@@ -51,16 +55,26 @@ function shuffleArray(list) {
   return arr;
 }
 
-function switchStep(fromId, toId) {
-  document.getElementById(fromId)?.classList.remove("is-active");
-  document.getElementById(toId)?.classList.add("is-active");
+function clearRevealTimers() {
+  revealTimers.forEach((id) => clearTimeout(id));
+  revealTimers = [];
+}
+
+function goToStep(stepNum) {
+  document.querySelectorAll(".step-box").forEach((box) => box.classList.remove("is-active"));
+  document.getElementById(`step${stepNum}`)?.classList.add("is-active");
+  document.querySelectorAll(".step-pill").forEach((pill) => {
+    pill.classList.toggle("is-active", Number(pill.dataset.step) === stepNum);
+  });
 }
 
 function setReaderPose(isActive) {
   if (!selectedReader) return;
   const img = document.getElementById("readerPortrait");
   if (!img) return;
-  const nextSrc = isActive ? (selectedReader.activeImage || selectedReader.normalImage) : (selectedReader.normalImage || selectedReader.activeImage);
+  const nextSrc = isActive
+    ? (selectedReader.activeImage || selectedReader.normalImage)
+    : (selectedReader.normalImage || selectedReader.activeImage);
   if (nextSrc) img.src = withVersion(nextSrc);
 }
 
@@ -81,6 +95,11 @@ function attachImgFallback(img, candidates) {
   });
 }
 
+function syncStep0Button() {
+  const btn = document.getElementById("toStep1Btn");
+  if (btn) btn.disabled = !(selectedReader && selectedDeck);
+}
+
 function renderReaders() {
   const container = document.getElementById("readerList");
   if (!container) return;
@@ -88,7 +107,7 @@ function renderReaders() {
   const readers = Array.isArray(window.READERS) ? window.READERS : [];
   readers.forEach((reader) => {
     const el = document.createElement("div");
-    el.className = "option-card";
+    el.className = `option-card ${selectedReader?.id === reader.id ? "is-selected" : ""}`;
     const normalSrc = reader.normalImage || reader.activeImage || "";
     el.innerHTML = `<img src="${withVersion(normalSrc)}" alt="${reader.name}" /><strong>${reader.name}</strong><div class="card-en">${reader.title}</div>`;
     attachImgFallback(el.querySelector("img"), [reader.activeImage, `${getBasePath()}chrisrain_normal.jpg`, `${getBasePath()}deck_starry.jpg`]);
@@ -100,7 +119,7 @@ function renderReaders() {
       document.getElementById("readerTitle").textContent = reader.title;
       document.getElementById("readerBio").textContent = reader.bio;
       setReaderPose(false);
-      document.getElementById("toStep2Btn").disabled = false;
+      syncStep0Button();
     });
     container.appendChild(el);
   });
@@ -113,39 +132,136 @@ function renderDecks() {
   const decks = Array.isArray(window.DECKS) ? window.DECKS : [];
   decks.forEach((deck) => {
     const el = document.createElement("div");
-    el.className = "option-card";
+    el.className = `option-card ${selectedDeck?.id === deck.id ? "is-selected" : ""}`;
     el.innerHTML = `<img src="${withVersion(deck.image)}" alt="${deck.name}" /><strong>${deck.name}</strong>`;
     attachImgFallback(el.querySelector("img"), [`${getBasePath()}deck_starry.jpg`]);
     el.addEventListener("click", () => {
       selectedDeck = deck;
       document.querySelectorAll("#deckList .option-card").forEach((c) => c.classList.remove("is-selected"));
       el.classList.add("is-selected");
-      document.getElementById("toStep3Btn").disabled = false;
+      document.body.classList.remove("theme-starry", "theme-gothic", "theme-sakura", "theme-bubbles");
+      if (deck.themeClass) document.body.classList.add(deck.themeClass);
+      const badgeBox = document.getElementById("selectedDeckPreview");
+      const badgeLabel = document.getElementById("selectedDeckLabel");
+      if (badgeBox && badgeLabel) {
+        badgeLabel.textContent = `牌組：${deck.name}`;
+        badgeBox.hidden = false;
+      }
+      syncStep0Button();
     });
     container.appendChild(el);
   });
 }
 
-function renderSpreads() {
+async function callGemini(systemPrompt, userPrompt) {
+  const res = await fetch(WORKER_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ systemPrompt, userPrompt })
+  });
+  if (res.status === 429 || res.status === 402) return "今日占卜量已到上限";
+  const data = await res.json().catch(() => ({}));
+  const rawError = String(data.error || data.message || "").toLowerCase();
+  if (["quota", "rate_limit", "rate limit", "resource_exhausted", "too many requests", "tokens per day", "requests per day"].some((k) => rawError.includes(k))) {
+    return "今日占卜量已到上限";
+  }
+  if (!res.ok) throw new Error(data.message || `請求失敗 (${res.status})`);
+  return data.text || "";
+}
+
+function buildDefaultSpreadRanking() {
+  return getSpreads().map((s, idx) => ({
+    ...s,
+    rank: idx + 1,
+    reason: s.description
+  }));
+}
+
+function renderRecommendedSpreads(list) {
   const container = document.getElementById("spreadList");
+  const nextBtn = document.getElementById("toStep3Btn");
   if (!container) return;
   container.innerHTML = "";
-  const spreads = Array.isArray(window.SPREADS) ? window.SPREADS : [];
-  if (!spreads.length) return;
-  const activeSpreadId = selectedSpread?.id || spreads[0].id;
-  spreads.forEach((spread, idx) => {
-    const isSelected = spread.id === activeSpreadId || (!selectedSpread && idx === 0);
-    const el = document.createElement("div");
-    el.className = `option-card ${isSelected ? "is-selected" : ""}`;
-    el.innerHTML = `<strong>${spread.name}</strong><div class="card-en">${spread.positions.length} 張牌</div><p class="spread-desc">${spread.description || ""}</p>`;
+  if (!list.length) return;
+
+  const activeId = selectedSpread?.id || list[0].id;
+  list.forEach((spread) => {
+    const isSelected = spread.id === activeId;
     if (isSelected) selectedSpread = spread;
+    const el = document.createElement("div");
+    el.className = `spread-card ${isSelected ? "is-selected" : ""}`;
+    el.innerHTML = `
+      <div class="spread-card-head">
+        <strong>${spread.name}</strong>
+        <span class="rank-badge">推薦 #${spread.rank}・${spread.positions.length}張</span>
+      </div>
+      <p class="spread-desc">${spread.description}</p>
+      <p class="spread-pros-cons">
+        <strong>優點：</strong>${spread.pros}<br />
+        <strong>限制：</strong>${spread.cons}
+      </p>
+      ${spread.reason ? `<p class="spread-reason">推薦理由：${spread.reason}</p>` : ""}
+    `;
     el.addEventListener("click", () => {
       selectedSpread = spread;
-      document.querySelectorAll("#spreadList .option-card").forEach((c) => c.classList.remove("is-selected"));
+      document.querySelectorAll("#spreadList .spread-card").forEach((c) => c.classList.remove("is-selected"));
       el.classList.add("is-selected");
+      if (nextBtn) nextBtn.disabled = false;
     });
     container.appendChild(el);
   });
+  if (nextBtn) nextBtn.disabled = !selectedSpread;
+}
+
+async function analyzeQuestionAndRecommend() {
+  userQuestion = (document.getElementById("questionInput")?.value || "").trim() || "請為我指引當下最重要的課題";
+  document.getElementById("questionPreviewStep2").textContent = `你的問題：「${userQuestion}」`;
+  const statusBox = document.getElementById("spreadAiStatus");
+  statusBox.textContent = "AI 正在分析問題並排序 7 種牌陣，請稍候...";
+  selectedSpread = null;
+  document.getElementById("toStep3Btn").disabled = true;
+  document.getElementById("spreadList").innerHTML = "";
+  goToStep(2);
+
+  const spreadsMeta = getSpreads().map((s) => `${s.id}｜${s.name}（${s.positions.length}張）：${s.description}`).join("\n");
+  const systemPrompt = "你是專業塔羅占卜顧問。請依使用者問題，從 7 種牌陣中由最適合到最次要完整排序，僅回傳 JSON 陣列：[{\"id\":\"...\",\"reason\":\"簡短一句推薦理由\"}]，不要輸出其他文字。";
+  const userPrompt = `問題：「${userQuestion}」\n可選牌陣：\n${spreadsMeta}`;
+
+  try {
+    const raw = await callGemini(systemPrompt, userPrompt);
+    if (raw === "今日占卜量已到上限") {
+      statusBox.textContent = "今日占卜量已到上限，以下顯示預設牌陣順序供你選擇。";
+      recommendedSpreads = buildDefaultSpreadRanking();
+      renderRecommendedSpreads(recommendedSpreads);
+      return;
+    }
+
+    const match = raw.match(/\[[\s\S]*\]/);
+    const parsed = match ? JSON.parse(match[0]) : null;
+    if (!Array.isArray(parsed) || !parsed.length) throw new Error("格式無法解析");
+
+    const map = new Map(getSpreads().map((s) => [s.id, s]));
+    const seen = new Set();
+    const ordered = [];
+    parsed.forEach((item) => {
+      if (item && map.has(item.id) && !seen.has(item.id)) {
+        seen.add(item.id);
+        const base = map.get(item.id);
+        ordered.push({ ...base, rank: ordered.length + 1, reason: item.reason || base.description });
+      }
+    });
+    getSpreads().forEach((s) => {
+      if (!seen.has(s.id)) ordered.push({ ...s, rank: ordered.length + 1, reason: s.description });
+    });
+
+    statusBox.textContent = "已依你的問題完成 7 種牌陣推薦排序，請選擇最適合的牌陣。";
+    recommendedSpreads = ordered;
+    renderRecommendedSpreads(recommendedSpreads);
+  } catch (err) {
+    statusBox.textContent = "目前改以預設順序顯示 7 種牌陣（可直接選擇繼續）。";
+    recommendedSpreads = buildDefaultSpreadRanking();
+    renderRecommendedSpreads(recommendedSpreads);
+  }
 }
 
 function updateDeckStackArtwork() {
@@ -155,45 +271,151 @@ function updateDeckStackArtwork() {
   });
 }
 
+function splitDeckIntoPiles(cards, cuts) {
+  if (cuts <= 0) return [];
+  const pilesCount = cuts + 1;
+  const baseSize = Math.floor(cards.length / pilesCount);
+  const remainder = cards.length % pilesCount;
+  const result = [];
+  let cursor = 0;
+  for (let i = 0; i < pilesCount; i++) {
+    const size = baseSize + (i < remainder ? 1 : 0);
+    result.push(cards.slice(cursor, cursor + size));
+    cursor += size;
+  }
+  return result;
+}
+
 function renderCutPiles() {
   const box = document.getElementById("cutPiles");
-  if (!box) return;
+  const orderBar = document.getElementById("mergeOrderBar");
+  const resetOrderBtn = document.getElementById("resetOrderBtn");
+  const mergeBtn = document.getElementById("mergeAndProceedBtn");
+  const badge = document.getElementById("cutCountBadge");
+  if (!box || !orderBar || !resetOrderBtn || !mergeBtn || !badge) return;
+
+  badge.textContent = cutCount === 0 ? "目前：不切牌" : `已切 ${cutCount} 刀（${cutPiles.length} 疊）`;
   const backUrl = escapeCssUrl(getFallbackImage());
+
   if (!cutPiles.length) {
     box.innerHTML = "";
+    orderBar.textContent = "目前設定為不切牌，直接按「合牌並前往抽牌」即可。";
+    resetOrderBtn.hidden = true;
+    mergeBtn.disabled = isAnimatingRitual;
     return;
   }
-  box.innerHTML = cutPiles.map((pile, i) => `
-    <div class="cut-pile">
+
+  box.innerHTML = "";
+  cutPiles.forEach((pile, idx) => {
+    const orderIdx = mergeOrder.indexOf(idx);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cut-pile-btn ${orderIdx !== -1 ? "is-ordered" : ""}`;
+    btn.innerHTML = `
       <div class="cut-pile-thumb" style="background-image:url('${backUrl}')"></div>
-      <span>第 ${i + 1} 疊（${pile.length}）</span>
-    </div>
-  `).join("");
+      <span>第 ${idx + 1} 疊（${pile.length}）</span>
+      <span>${orderIdx !== -1 ? `合併順位 #${orderIdx + 1}` : "點選加入順序"}</span>
+    `;
+    btn.addEventListener("click", () => {
+      if (isAnimatingRitual || mergeOrder.includes(idx)) return;
+      mergeOrder.push(idx);
+      renderCutPiles();
+    });
+    box.appendChild(btn);
+  });
+
+  if (mergeOrder.length === 0) {
+    orderBar.textContent = "請依序點擊上方各牌疊來決定合併順序（由上而下）。";
+  } else if (mergeOrder.length < cutPiles.length) {
+    orderBar.textContent = `目前順序：${mergeOrder.map((i) => `第${i + 1}疊`).join(" → ")}（尚餘 ${cutPiles.length - mergeOrder.length} 疊）`;
+  } else {
+    orderBar.textContent = `合併順序已完成：${mergeOrder.map((i) => `第${i + 1}疊`).join(" → ")}`;
+  }
+
+  resetOrderBtn.hidden = mergeOrder.length === 0;
+  mergeBtn.disabled = isAnimatingRitual || mergeOrder.length !== cutPiles.length;
+}
+
+function enterStep3() {
+  if (!selectedSpread) return;
+  deckPool = shuffleArray(getTarotCards());
+  cutCount = 0;
+  cutPiles = [];
+  mergeOrder = [];
+  isAnimatingRitual = false;
+  updateDeckStackArtwork();
+  renderCutPiles();
+  goToStep(3);
+  playShuffleAnimation();
+}
+
+function playShuffleAnimation() {
+  if (isAnimatingRitual) return;
+  isAnimatingRitual = true;
+  const stack = document.getElementById("deckStack");
+  stack?.classList.remove("is-merging");
+  stack?.classList.add("is-shuffling");
+  document.getElementById("mergeAndProceedBtn").disabled = true;
+
+  setTimeout(() => {
+    stack?.classList.remove("is-shuffling");
+    deckPool = shuffleArray(getTarotCards());
+    if (cutCount > 0) {
+      cutPiles = splitDeckIntoPiles(deckPool, cutCount);
+      mergeOrder = [];
+    }
+    isAnimatingRitual = false;
+    renderCutPiles();
+  }, 1100);
+}
+
+function setCutMode(cuts) {
+  if (isAnimatingRitual) return;
+  cutCount = cuts;
+  mergeOrder = [];
+  cutPiles = cuts === 0 ? [] : splitDeckIntoPiles(deckPool, cuts);
+  renderCutPiles();
+}
+
+function handleMergeAndProceed() {
+  if (isAnimatingRitual) return;
+  if (cutCount > 0 && mergeOrder.length !== cutPiles.length) return;
+
+  isAnimatingRitual = true;
+  document.getElementById("mergeAndProceedBtn").disabled = true;
+
+  if (cutCount > 0) {
+    deckPool = mergeOrder.flatMap((idx) => cutPiles[idx]);
+  }
+  deckPool = deckPool.map((card) => ({ ...card, isReversed: Math.random() < 0.35 }));
+  cutPiles = [];
+  renderCutPiles();
+
+  const stage = document.getElementById("ritualStage");
+  const stack = document.getElementById("deckStack");
+  stage?.classList.add("is-converging");
+  stack?.classList.add("is-merging");
+
+  setTimeout(() => {
+    stage?.classList.remove("is-converging");
+    stack?.classList.remove("is-merging");
+    isAnimatingRitual = false;
+    pickedCards = [];
+    renderFanBoard();
+    updatePickStatus();
+    goToStep(4);
+  }, 900);
 }
 
 function updatePickStatus() {
   const need = selectedSpread?.positions?.length || 0;
   const done = pickedCards.length;
-  const badge = document.getElementById("cutCountBadge");
   const statusEl = document.getElementById("pickStatus");
-  const mergeBtn = document.getElementById("mergeBtn");
   const revealBtn = document.getElementById("revealBtn");
-  const board = document.getElementById("fanBoard");
-
-  if (badge) badge.textContent = `已切 ${cutCount} 刀`;
-  if (mergeBtn) mergeBtn.disabled = isAnimatingRitual || isMerged;
-  if (board) board.classList.toggle("is-locked", !isMerged || isAnimatingRitual);
-
   if (statusEl) {
-    if (!isMerged) {
-      statusEl.textContent = cutCount > 0
-        ? "可繼續切刀，或按「合牌並展開選牌」"
-        : "請按「切一刀」決定切幾刀，再按「合牌並展開選牌」";
-    } else {
-      statusEl.textContent = `牌庫 ${deckPool.length} 張・已選 ${done} / ${need} 張${done >= need ? "（可翻牌解讀）" : ""}`;
-    }
+    statusEl.textContent = `牌庫共 ${deckPool.length} 張・已憑直覺選取 ${done} / ${need} 張${done >= need ? "（可按下「翻牌並解讀」）" : ""}`;
   }
-  if (revealBtn) revealBtn.disabled = !isMerged || done < need;
+  if (revealBtn) revealBtn.disabled = done < need;
 
   const summary = document.getElementById("pickedSummary");
   if (summary) {
@@ -213,10 +435,11 @@ function renderFanBoard() {
     btn.type = "button";
     btn.className = "pick-card";
     btn.style.backgroundImage = `url('${backUrl}')`;
+    btn.setAttribute("aria-label", `第 ${idx + 1} 張牌背`);
     btn.addEventListener("click", () => {
-      if (!isMerged || isAnimatingRitual || btn.classList.contains("is-picked") || pickedCards.length >= need) return;
+      if (btn.classList.contains("is-picked") || pickedCards.length >= need) return;
       const position = selectedSpread.positions[pickedCards.length];
-      pickedCards.push({ position, card: { ...card, isReversed: Math.random() < 0.35 } });
+      pickedCards.push({ position, card });
       btn.classList.add("is-picked");
       const badge = document.createElement("span");
       badge.className = "pick-badge";
@@ -228,111 +451,11 @@ function renderFanBoard() {
   });
 }
 
-function enterRitualStep() {
-  const cardsPool = getTarotCards();
-  if (!selectedSpread || !cardsPool.length) return;
-  userQuestion = (document.getElementById("questionInput")?.value || "").trim() || "請為我指引當下最重要的課題";
-  document.getElementById("questionPreview").textContent = `問題：${userQuestion}`;
-  deckPool = shuffleArray(cardsPool);
-  cutPiles = [deckPool];
-  cutCount = 0;
-  isMerged = false;
-  pickedCards = [];
-  updateDeckStackArtwork();
-  renderCutPiles();
-  renderFanBoard();
-  updatePickStatus();
-  switchStep("step3", "step4");
-}
-
-function handleShuffle() {
-  if (isAnimatingRitual) return;
-  const cardsPool = getTarotCards();
-  if (!cardsPool.length) return;
-
-  isAnimatingRitual = true;
-  const stack = document.getElementById("deckStack");
-  stack?.classList.remove("is-merging");
-  stack?.classList.add("is-shuffling");
-  cutPiles = [];
-  renderCutPiles();
-  updatePickStatus();
-
-  setTimeout(() => {
-    stack?.classList.remove("is-shuffling");
-    deckPool = shuffleArray(cardsPool);
-    cutPiles = [deckPool];
-    cutCount = 0;
-    isMerged = false;
-    pickedCards = [];
-    renderCutPiles();
-    renderFanBoard();
-    updatePickStatus();
-    isAnimatingRitual = false;
-  }, 1100);
-}
-
-function handleCut() {
-  if (isAnimatingRitual || isMerged) return;
-  if (!cutPiles.length) cutPiles = [shuffleArray(getTarotCards())];
-
-  // 挑目前最大的一疊切成兩疊，讓使用者每次按「切一刀」都多一疊
-  let targetIdx = 0;
-  for (let i = 1; i < cutPiles.length; i++) {
-    if (cutPiles[i].length > cutPiles[targetIdx].length) targetIdx = i;
-  }
-  const target = cutPiles[targetIdx];
-  if (target.length < 2) return;
-
-  const splitAt = Math.max(1, Math.min(target.length - 1, Math.floor(target.length * (0.35 + Math.random() * 0.3))));
-  const left = target.slice(0, splitAt);
-  const right = target.slice(splitAt);
-  cutPiles.splice(targetIdx, 1, left, right);
-  cutCount += 1;
-  renderCutPiles();
-  updatePickStatus();
-}
-
-function handleMerge() {
-  if (isAnimatingRitual || isMerged) return;
-  isAnimatingRitual = true;
-  const stack = document.getElementById("deckStack");
-  stack?.classList.add("is-merging");
-
-  // 依切牌順序反向合牌
-  deckPool = cutPiles.slice().reverse().flat();
-  cutPiles = [];
-  renderCutPiles();
-
-  setTimeout(() => {
-    stack?.classList.remove("is-merging");
-    isMerged = true;
-    pickedCards = [];
-    renderFanBoard();
-    updatePickStatus();
-    isAnimatingRitual = false;
-  }, 380);
-}
-
-async function callGemini(systemPrompt, userPrompt) {
-  const res = await fetch(WORKER_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ systemPrompt, userPrompt })
-  });
-  if (res.status === 429 || res.status === 402) return "今日占卜量已到上限";
-  const data = await res.json().catch(() => ({}));
-  const rawError = String(data.error || data.message || "").toLowerCase();
-  if (["quota", "rate_limit", "rate limit", "resource_exhausted", "too many requests", "tokens per day", "requests per day"].some((k) => rawError.includes(k))) {
-    return "今日占卜量已到上限";
-  }
-  if (!res.ok) throw new Error(data.message || `請求失敗 (${res.status})`);
-  return data.text || "解牌內容為空";
-}
-
 async function revealAndInterpret() {
-  if (!selectedReader || pickedCards.length < (selectedSpread?.positions?.length || 0)) return;
-  switchStep("step4", "step5");
+  const need = selectedSpread?.positions?.length || 0;
+  if (!selectedReader || pickedCards.length < need) return;
+  clearRevealTimers();
+  goToStep(5);
   setReaderPose(true);
 
   const displayDiv = document.getElementById("drawnCardsDisplay");
@@ -362,12 +485,24 @@ async function revealAndInterpret() {
       </div>
     `;
     attachImgFallback(cardWrap.querySelector(".card-artwork"), [deckBackUrl]);
-    cardWrap.addEventListener("click", () => cardWrap.classList.toggle("is-flipped"));
+
+    cardWrap.addEventListener("click", () => {
+      if (cardWrap.classList.contains("is-replaying")) return;
+      cardWrap.classList.add("is-replaying");
+      cardWrap.classList.remove("is-flipped");
+      setTimeout(() => {
+        cardWrap.classList.add("is-flipped");
+        cardWrap.classList.remove("is-replaying");
+      }, 420);
+    });
+
     displayDiv.appendChild(cardWrap);
     return { cardWrap, idx };
   });
 
-  flipElements.forEach(({ cardWrap, idx }) => setTimeout(() => cardWrap.classList.add("is-flipped"), 260 + idx * 320));
+  flipElements.forEach(({ cardWrap, idx }) => {
+    revealTimers.push(setTimeout(() => cardWrap.classList.add("is-flipped"), 260 + idx * 320));
+  });
 
   const cardsDetailText = pickedCards.map((item, idx) => {
     const state = item.card.isReversed ? "逆位" : "正位";
@@ -375,7 +510,8 @@ async function revealAndInterpret() {
     return `${idx + 1}. 牌位【${item.position.name}】（${item.position.meaning}）：抽到《${item.card.name_zh}》(${state})，核心牌義關鍵字：${keywords}`;
   }).join("\n");
 
-  const userPrompt = `占卜問題：「${userQuestion}」\n使用牌陣：${selectedSpread.name}\n切牌刀數：${cutCount} 刀\n抽牌結果：\n${cardsDetailText}`;
+  const cutInfo = cutCount === 0 ? "不切牌" : `切 ${cutCount} 刀`;
+  const userPrompt = `占卜問題：「${userQuestion}」\n使用牌陣：${selectedSpread.name}\n切牌方式：${cutInfo}\n抽牌結果：\n${cardsDetailText}`;
   const resultEl = document.getElementById("aiReadingResult");
   resultEl.textContent = "正在為您連結牌義與問題，請稍候...";
 
@@ -387,48 +523,67 @@ async function revealAndInterpret() {
 }
 
 function resetApp() {
+  clearRevealTimers();
   selectedReader = null;
   selectedDeck = null;
-  selectedSpread = Array.isArray(window.SPREADS) ? window.SPREADS[0] || null : null;
+  selectedSpread = null;
   userQuestion = "";
+  recommendedSpreads = [];
   deckPool = [];
-  cutPiles = [];
   cutCount = 0;
-  isMerged = false;
+  cutPiles = [];
+  mergeOrder = [];
   pickedCards = [];
   isAnimatingRitual = false;
+
+  document.body.classList.remove("theme-starry", "theme-gothic", "theme-sakura", "theme-bubbles");
   document.getElementById("questionInput").value = "";
-  document.getElementById("toStep2Btn").disabled = true;
-  document.getElementById("toStep3Btn").disabled = true;
-  document.getElementById("revealBtn").disabled = true;
   document.getElementById("readerName").textContent = "尚未選擇占卜師";
   document.getElementById("readerTitle").textContent = "";
   document.getElementById("readerBio").textContent = "";
   document.getElementById("readerPortrait").src = withVersion(`${getBasePath()}chrisrain_normal.jpg`);
+  document.getElementById("selectedDeckPreview").hidden = true;
+  document.getElementById("toStep1Btn").disabled = true;
+  document.getElementById("toStep3Btn").disabled = true;
+  document.getElementById("revealBtn").disabled = true;
   document.getElementById("aiReadingResult").textContent = "";
-  renderCutPiles();
-  document.querySelectorAll(".step-box").forEach((box) => box.classList.remove("is-active"));
-  document.getElementById("step1")?.classList.add("is-active");
+  document.getElementById("spreadList").innerHTML = "";
+  document.getElementById("fanBoard").innerHTML = "";
+  document.getElementById("pickedSummary").innerHTML = "";
+
   renderReaders();
   renderDecks();
-  renderSpreads();
+  goToStep(0);
 }
 
 function initApp() {
-  document.getElementById("toStep2Btn")?.addEventListener("click", () => switchStep("step1", "step2"));
-  document.getElementById("backToStep1Btn")?.addEventListener("click", () => switchStep("step2", "step1"));
-  document.getElementById("toStep3Btn")?.addEventListener("click", () => switchStep("step2", "step3"));
-  document.getElementById("backToStep2Btn")?.addEventListener("click", () => switchStep("step3", "step2"));
-  document.getElementById("drawCardsBtn")?.addEventListener("click", enterRitualStep);
-  document.getElementById("shuffleBtn")?.addEventListener("click", handleShuffle);
-  document.getElementById("cutBtn")?.addEventListener("click", handleCut);
-  document.getElementById("mergeBtn")?.addEventListener("click", handleMerge);
-  document.getElementById("backToStep3Btn")?.addEventListener("click", () => switchStep("step4", "step3"));
+  document.getElementById("toStep1Btn")?.addEventListener("click", () => goToStep(1));
+  document.getElementById("backToStep0Btn")?.addEventListener("click", () => goToStep(0));
+  document.getElementById("toStep2Btn")?.addEventListener("click", analyzeQuestionAndRecommend);
+  document.getElementById("backToStep1Btn")?.addEventListener("click", () => goToStep(1));
+  document.getElementById("toStep3Btn")?.addEventListener("click", enterStep3);
+  document.getElementById("backToStep2Btn")?.addEventListener("click", () => goToStep(2));
+
+  document.getElementById("shuffleBtn")?.addEventListener("click", playShuffleAnimation);
+  document.querySelectorAll("[data-cuts]").forEach((btn) => {
+    btn.addEventListener("click", () => setCutMode(Number(btn.dataset.cuts)));
+  });
+  document.getElementById("resetOrderBtn")?.addEventListener("click", () => {
+    mergeOrder = [];
+    renderCutPiles();
+  });
+  document.getElementById("mergeAndProceedBtn")?.addEventListener("click", handleMergeAndProceed);
+
+  document.getElementById("backToStep3Btn")?.addEventListener("click", () => {
+    clearRevealTimers();
+    goToStep(3);
+  });
   document.getElementById("revealBtn")?.addEventListener("click", revealAndInterpret);
   document.getElementById("resetBtn")?.addEventListener("click", resetApp);
+
   renderReaders();
   renderDecks();
-  renderSpreads();
+  goToStep(0);
 }
 
 if (document.readyState === "loading") {
