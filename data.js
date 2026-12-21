@@ -20,7 +20,7 @@ const RANK_LABELS = {
 const READERS = [
   {
     id: "chrisrain",
-    name: "克里斯雷恩",
+    name: "クリスレイン",
     title: "星象與心理洞察占卜師",
     bio: "擅長把牌面象徵轉化為可執行的行動建議，語氣沉穩直接。",
     normalImage: `${CARD_BASE_PATH}chrisrain_normal.jpg`,
@@ -29,7 +29,7 @@ const READERS = [
   },
   {
     id: "sitaqin",
-    name: "希塔琴",
+    name: "西塔ミコト",
     title: "暗夜與原型解碼占卜師",
     bio: "專注於潛意識盲點、關係張力與轉折期的深層提醒。",
     normalImage: `${CARD_BASE_PATH}sitaqin_normal.jpg`,
@@ -38,7 +38,7 @@ const READERS = [
   },
   {
     id: "kurumi",
-    name: "胡桃",
+    name: "石川クルミ",
     title: "溫柔儀式感占卜師",
     bio: "以柔和節奏陪伴提問者梳理情緒，適合迷惘與自我對話。",
     normalImage: `${CARD_BASE_PATH}kurumi_normal.jpg`,
