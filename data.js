@@ -1,4 +1,5 @@
 const CARD_BASE_PATH = "images/";
+const ASSET_VERSION = "";
 
 const READERS = [
   {
@@ -61,6 +62,7 @@ const SPREADS = [
   {
     id: "single",
     name: "單張指引",
+    description: "適合每日運勢或需要快速抓住核心答案的提問。",
     positions: [
       { name: "核心指引", meaning: "當下最需要看見的訊息" }
     ]
@@ -68,6 +70,7 @@ const SPREADS = [
   {
     id: "time3",
     name: "過去・現在・未來",
+    description: "梳理事件的時間軸，看清從起因到未來走向的脈絡。",
     positions: [
       { name: "過去", meaning: "形塑現況的背景與起因" },
       { name: "現在", meaning: "目前的處境與能量狀態" },
@@ -77,10 +80,100 @@ const SPREADS = [
   {
     id: "choice3",
     name: "現況・阻礙・建議",
+    description: "卡關時最實用的三張牌陣，直接定位問題與解法。",
     positions: [
       { name: "現況", meaning: "問題的核心立足點" },
       { name: "阻礙", meaning: "需要留意的盲點或阻力" },
       { name: "建議", meaning: "下一步最有利的應對方式" }
+    ]
+  },
+  {
+    id: "mindBodySpirit",
+    name: "身心靈平衡",
+    description: "檢視自己當下的情緒、狀態與內在能量是否失衡。",
+    positions: [
+      { name: "身（外在狀態）", meaning: "行動力、生活作息與現實層面" },
+      { name: "心（情緒感受）", meaning: "內在的情緒壓力與渴望" },
+      { name: "靈（潛意識）", meaning: "深層直覺與精神課題" }
+    ]
+  },
+  {
+    id: "twoChoices",
+    name: "二選一抉擇",
+    description: "在 A、B 兩個選項之間猶豫不決時，比較各自的發展。",
+    positions: [
+      { name: "現況核心", meaning: "你目前站在選擇口的狀態" },
+      { name: "選項A過程", meaning: "選擇 A 會經歷的情況" },
+      { name: "選項A結果", meaning: "選擇 A 最可能的收穫" },
+      { name: "選項B過程", meaning: "選擇 B 會經歷的情況" },
+      { name: "選項B結果", meaning: "選擇 B 最可能的收穫" }
+    ]
+  },
+  {
+    id: "loveMirror",
+    name: "關係之鏡",
+    description: "專為感情或重要人際設計，看清彼此的想法與關係走向。",
+    positions: [
+      { name: "你的想法", meaning: "你對這段關係的真實感受" },
+      { name: "對方想法", meaning: "對方目前對你的態度與狀態" },
+      { name: "關係現況", meaning: "兩人之間的互動氛圍" },
+      { name: "潛在挑戰", meaning: "關係中容易出現的摩擦點" },
+      { name: "發展建議", meaning: "讓關係更順利的相處方式" }
+    ]
+  },
+  {
+    id: "horseshoe",
+    name: "馬蹄鐵七張",
+    description: "全面分析複雜事件的影響力、隱藏變數與最終走向。",
+    positions: [
+      { name: "過去", meaning: "事件的遠因與背景" },
+      { name: "現在", meaning: "當前的局面" },
+      { name: "隱藏影響", meaning: "你尚未察覺的關鍵因素" },
+      { name: "阻礙", meaning: "目前遇到的主要挑戰" },
+      { name: "周遭環境", meaning: "他人或外在條件的影響" },
+      { name: "建議", meaning: "最適合採取的行動" },
+      { name: "可能結果", meaning: "綜合發展後的預測走向" }
+    ]
+  },
+  {
+    id: "careerPath",
+    name: "職涯推進",
+    description: "針對工作轉換、升遷或學業規劃，評估優勢與風險。",
+    positions: [
+      { name: "目前位置", meaning: "你當下的職場或學業狀態" },
+      { name: "個人優勢", meaning: "可以善用的能力與資源" },
+      { name: "需要補強", meaning: "目前缺乏或需注意的弱點" },
+      { name: "外部機會", meaning: "即將出現的契機或貴人" },
+      { name: "行動指引", meaning: "接下來最該優先做的事" }
+    ]
+  },
+  {
+    id: "celticCross",
+    name: "凱爾特十字",
+    description: "最經典的十張深度牌陣，全方位剖析重大人生課題。",
+    positions: [
+      { name: "核心現況", meaning: "問題最核心的能量" },
+      { name: "交叉阻力", meaning: "眼前橫亙的挑戰或協助" },
+      { name: "潛意識根源", meaning: "影響事件的深層原因" },
+      { name: "過去經歷", meaning: "剛過去或正在消退的影響" },
+      { name: "意識目標", meaning: "你期望達成的最佳狀態" },
+      { name: "近期未來", meaning: "即將發生的短期變化" },
+      { name: "自身態度", meaning: "你目前應對這件事的心態" },
+      { name: "環境影響", meaning: "周圍人與現實條件的回饋" },
+      { name: "希望與恐懼", meaning: "你內心最期待也最擔心的事" },
+      { name: "最終結果", meaning: "整體能量收斂後的走向" }
+    ]
+  },
+  {
+    id: "yearAhead",
+    name: "四季節奏",
+    description: "一次看清接下來一整年（春、夏、秋、冬）的重點課題。",
+    positions: [
+      { name: "核心主題", meaning: "貫穿這段時期的總體課題" },
+      { name: "第一階段", meaning: "啟動與播種期的關鍵" },
+      { name: "第二階段", meaning: "成長與行動期的變化" },
+      { name: "第三階段", meaning: "轉折與收穫期的重點" },
+      { name: "第四階段", meaning: "沉澱與總結期的提醒" }
     ]
   }
 ];
@@ -125,6 +218,7 @@ function getCardImagePath(card) {
 }
 
 window.CARD_BASE_PATH = CARD_BASE_PATH;
+window.ASSET_VERSION = ASSET_VERSION;
 window.READERS = READERS;
 window.DECKS = DECKS;
 window.SPREADS = SPREADS;
