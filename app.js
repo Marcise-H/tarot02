@@ -32,6 +32,124 @@ function withVersion(url) {
 
 function escapeCssUrl(url) { return String(url || "").replace(/'/g, "%27"); }
 
+function escapeHtml(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatInlineMarkdown(text) {
+  let out = escapeHtml(text);
+  out = out.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+  return out;
+}
+
+function renderMarkdownReading(rawText) {
+  const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+  const html = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+
+    if (!line) {
+      i++;
+      continue;
+    }
+
+    if (/^-{3,}$/.test(line)) {
+      html.push('<hr class="reading-hr" />');
+      i++;
+      continue;
+    }
+
+    if (
+      line.includes("|") &&
+      i + 1 < lines.length &&
+      /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1].trim())
+    ) {
+      const splitRow = (row) =>
+        row
+          .trim()
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((cell) => cell.trim());
+
+      const headers = splitRow(lines[i]);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().includes("|")) {
+        rows.push(splitRow(lines[i]));
+        i++;
+      }
+
+      html.push('<div class="reading-table-wrap"><table class="reading-table"><thead><tr>');
+      headers.forEach((h) => html.push(`<th>${formatInlineMarkdown(h)}</th>`));
+      html.push("</tr></thead><tbody>");
+      rows.forEach((r) => {
+        html.push("<tr>");
+        headers.forEach((_, idx) => html.push(`<td>${formatInlineMarkdown(r[idx] || "")}</td>`));
+        html.push("</tr>");
+      });
+      html.push("</tbody></table></div>");
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      const level = Math.min(4, headingMatch[1].length + 1);
+      html.push(`<h${level} class="reading-heading">${formatInlineMarkdown(headingMatch[2])}</h${level}>`);
+      i++;
+      continue;
+    }
+
+    if (line.startsWith(">")) {
+      const quoteLines = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i++;
+      }
+      html.push(`<blockquote class="reading-quote">${quoteLines.map(formatInlineMarkdown).join("<br>")}</blockquote>`);
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
+        i++;
+      }
+      html.push(`<ul class="reading-list">${items.map((it) => `<li>${formatInlineMarkdown(it)}</li>`).join("")}</ul>`);
+      continue;
+    }
+
+    const paraLines = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^-{3,}$/.test(lines[i].trim()) &&
+      !/^#{1,4}\s+/.test(lines[i].trim()) &&
+      !lines[i].trim().startsWith(">") &&
+      !/^[-*]\s+/.test(lines[i].trim()) &&
+      !(
+        lines[i].includes("|") &&
+        i + 1 < lines.length &&
+        /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1].trim())
+      )
+    ) {
+      paraLines.push(lines[i].trim());
+      i++;
+    }
+    html.push(`<p class="reading-p">${paraLines.map(formatInlineMarkdown).join("<br>")}</p>`);
+  }
+
+  return html.join("");
+}
+
 function getFallbackImage() {
   if (selectedDeck?.image) return withVersion(selectedDeck.image);
   const firstDeck = Array.isArray(window.DECKS) && window.DECKS[0]?.image;
@@ -513,12 +631,12 @@ async function revealAndInterpret() {
   const cutInfo = cutCount === 0 ? "不切牌" : `切 ${cutCount} 刀`;
   const userPrompt = `占卜問題：「${userQuestion}」\n使用牌陣：${selectedSpread.name}\n切牌方式：${cutInfo}\n抽牌結果：\n${cardsDetailText}`;
   const resultEl = document.getElementById("aiReadingResult");
-  resultEl.textContent = "正在為您連結牌義與問題，請稍候...";
+  resultEl.innerHTML = renderMarkdownReading("正在為您連結牌義與問題，請稍候...");
 
   try {
-    resultEl.textContent = await callGemini(selectedReader.systemPrompt || "", userPrompt);
+    resultEl.innerHTML = renderMarkdownReading(await callGemini(selectedReader.systemPrompt || "", userPrompt));
   } catch (err) {
-    resultEl.textContent = "解牌過程發生錯誤：" + err.message;
+    resultEl.innerHTML = renderMarkdownReading("解牌過程發生錯誤：" + err.message);
   }
 }
 
@@ -546,7 +664,7 @@ function resetApp() {
   document.getElementById("toStep1Btn").disabled = true;
   document.getElementById("toStep3Btn").disabled = true;
   document.getElementById("revealBtn").disabled = true;
-  document.getElementById("aiReadingResult").textContent = "";
+  document.getElementById("aiReadingResult").innerHTML = "";
   document.getElementById("spreadList").innerHTML = "";
   document.getElementById("fanBoard").innerHTML = "";
   document.getElementById("pickedSummary").innerHTML = "";
