@@ -17,10 +17,19 @@ function getBasePath() {
   return typeof CARD_BASE_PATH === "string" ? CARD_BASE_PATH : "images/";
 }
 
+function withVersion(url) {
+  if (!url) return "";
+  const encoded = encodeURI(url);
+  const ver = typeof ASSET_VERSION === "string" && ASSET_VERSION.trim() ? ASSET_VERSION.trim() : "";
+  if (!ver) return encoded;
+  const sep = encoded.includes("?") ? "&" : "?";
+  return `${encoded}${sep}v=${encodeURIComponent(ver)}`;
+}
+
 function getFallbackImage() {
-  if (selectedDeck?.image) return encodeURI(selectedDeck.image);
+  if (selectedDeck?.image) return withVersion(selectedDeck.image);
   const firstDeck = Array.isArray(window.DECKS) && window.DECKS[0]?.image;
-  return encodeURI(firstDeck || `${getBasePath()}deck_starry.jpg`);
+  return withVersion(firstDeck || `${getBasePath()}deck_starry.jpg`);
 }
 
 function switchStep(fromId, toId) {
@@ -35,15 +44,24 @@ function setReaderPose(isActive) {
   const nextSrc = isActive
     ? (selectedReader.activeImage || selectedReader.normalImage)
     : (selectedReader.normalImage || selectedReader.activeImage);
-  if (nextSrc) img.src = encodeURI(nextSrc);
+  if (nextSrc) img.src = withVersion(nextSrc);
 }
 
 function getCardArtworkUrl(card) {
   if (typeof getCardImagePath === "function") {
     const mapped = getCardImagePath(card);
-    if (mapped) return encodeURI(mapped);
+    if (mapped) return withVersion(mapped);
   }
   return getFallbackImage();
+}
+
+function attachImgFallback(img, candidates) {
+  const queue = candidates.filter(Boolean).map(withVersion);
+  let idx = 0;
+  img.addEventListener("error", () => {
+    if (idx >= queue.length) return;
+    img.src = queue[idx++];
+  });
 }
 
 function renderReaders() {
@@ -65,18 +83,17 @@ function renderReaders() {
     el.className = "option-card";
     const normalSrc = reader.normalImage || reader.activeImage || "";
     el.innerHTML = `
-      <img src="${encodeURI(normalSrc)}" alt="${reader.name || ""}" />
+      <img src="${withVersion(normalSrc)}" alt="${reader.name || ""}" />
       <strong>${reader.name || ""}</strong>
       <div class="card-en">${reader.title || ""}</div>
     `;
 
     const img = el.querySelector("img");
-    img.addEventListener("error", () => {
-      if (img.dataset.fallbackApplied) return;
-      img.dataset.fallbackApplied = "1";
-      const fallback = reader.activeImage || getFallbackImage();
-      if (fallback) img.src = encodeURI(fallback);
-    });
+    attachImgFallback(img, [
+      reader.activeImage,
+      `${getBasePath()}chrisrain_normal.jpg`,
+      `${getBasePath()}deck_starry.jpg`
+    ]);
 
     el.addEventListener("click", () => {
       selectedReader = reader;
@@ -117,16 +134,12 @@ function renderDecks() {
     const el = document.createElement("div");
     el.className = "option-card";
     el.innerHTML = `
-      <img src="${encodeURI(deck.image || "")}" alt="${deck.name || ""}" />
+      <img src="${withVersion(deck.image || "")}" alt="${deck.name || ""}" />
       <strong>${deck.name || ""}</strong>
     `;
 
     const img = el.querySelector("img");
-    img.addEventListener("error", () => {
-      if (img.dataset.fallbackApplied) return;
-      img.dataset.fallbackApplied = "1";
-      img.src = `${getBasePath()}deck_starry.jpg`;
-    });
+    attachImgFallback(img, [`${getBasePath()}deck_starry.jpg`]);
 
     el.addEventListener("click", () => {
       selectedDeck = deck;
@@ -154,12 +167,20 @@ function renderSpreads() {
     return;
   }
 
+  const activeSpreadId = selectedSpread?.id || spreads[0].id;
+
   spreads.forEach((spread, idx) => {
+    const isSelected = spread.id === activeSpreadId || (!selectedSpread && idx === 0);
     const el = document.createElement("div");
-    el.className = `option-card ${idx === 0 ? "is-selected" : ""}`;
+    el.className = `option-card ${isSelected ? "is-selected" : ""}`;
     const count = Array.isArray(spread.positions) ? spread.positions.length : 0;
-    el.innerHTML = `<strong>${spread.name}</strong><div class="card-en">${count} 張牌</div>`;
-    if (idx === 0) selectedSpread = spread;
+    const desc = spread.description ? `<p class="spread-desc">${spread.description}</p>` : "";
+    el.innerHTML = `
+      <strong>${spread.name}</strong>
+      <div class="card-en">${count} 張牌</div>
+      ${desc}
+    `;
+    if (isSelected) selectedSpread = spread;
 
     el.addEventListener("click", () => {
       selectedSpread = spread;
@@ -297,11 +318,7 @@ async function revealAndInterpret() {
     `;
 
     const imgEl = cardWrap.querySelector(".card-artwork");
-    imgEl.addEventListener("error", () => {
-      if (imgEl.dataset.fallbackApplied) return;
-      imgEl.dataset.fallbackApplied = "1";
-      imgEl.src = deckBackUrl;
-    });
+    attachImgFallback(imgEl, [deckBackUrl]);
 
     cardWrap.addEventListener("click", () => cardWrap.classList.toggle("is-flipped"));
     displayDiv.appendChild(cardWrap);
@@ -360,7 +377,7 @@ function resetApp() {
   if (nameEl) nameEl.textContent = "尚未選擇占卜師";
   if (titleEl) titleEl.textContent = "";
   if (bioEl) bioEl.textContent = "";
-  if (portraitEl) portraitEl.src = `${getBasePath()}chrisrain_normal.jpg`;
+  if (portraitEl) portraitEl.src = withVersion(`${getBasePath()}chrisrain_normal.jpg`);
   if (resultEl) resultEl.textContent = "";
 
   document.querySelectorAll(".step-box").forEach((box) => box.classList.remove("is-active"));
