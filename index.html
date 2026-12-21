@@ -12,10 +12,19 @@
       <h1>🔮 AI 塔羅占卜原型測試</h1>
     </header>
 
-    <!-- 步驟 0：選擇占卜師 -->
+    <!-- 步驟 0：選擇占卜師與牌組 -->
     <section id="step-reader" class="card-box active">
-      <h2 class="section-title">步驟 0：選擇你的占卜師</h2>
-      <div id="reader-list" class="reader-grid"></div>
+      <h2 class="section-title">步驟 0：選擇你的占卜師與牌組</h2>
+
+      <div class="selection-section">
+        <h3 class="subsection-title">1. 選擇占卜師</h3>
+        <div id="reader-list" class="reader-grid"></div>
+      </div>
+
+      <div class="selection-section" style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;">
+        <h3 class="subsection-title">2. 選擇塔羅牌組風格</h3>
+        <div id="deck-list" class="deck-grid"></div>
+      </div>
     </section>
 
     <!-- 步驟 1：輸入問題 -->
