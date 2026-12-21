@@ -13,6 +13,16 @@ const DECK_MASK_MAP = {
   "theme-bubbles": "linear-gradient(180deg, rgba(6, 182, 212, 0.10), rgba(12, 32, 48, 0.42))"
 };
 
+function getBasePath() {
+  return typeof CARD_BASE_PATH === "string" ? CARD_BASE_PATH : "";
+}
+
+function getFallbackImage() {
+  if (selectedDeck?.image) return encodeURI(selectedDeck.image);
+  const firstDeck = Array.isArray(window.DECKS) && window.DECKS[0]?.image;
+  return encodeURI(firstDeck || `${getBasePath()}deck_starry.jpg`);
+}
+
 function switchStep(fromId, toId) {
   document.getElementById(fromId)?.classList.remove("is-active");
   document.getElementById(toId)?.classList.add("is-active");
@@ -21,68 +31,134 @@ function switchStep(fromId, toId) {
 function setReaderPose(isActive) {
   if (!selectedReader) return;
   const img = document.getElementById("readerPortrait");
-  img.src = isActive ? selectedReader.activeImage : selectedReader.normalImage;
+  if (!img) return;
+  const nextSrc = isActive
+    ? (selectedReader.activeImage || selectedReader.normalImage)
+    : (selectedReader.normalImage || selectedReader.activeImage);
+  if (nextSrc) img.src = encodeURI(nextSrc);
 }
 
 function getCardArtworkUrl(card) {
-  return getCardImagePath(card) || selectedDeck?.image || `${CARD_BASE_PATH}deck_starry.jpg`;
+  if (typeof getCardImagePath === "function") {
+    const mapped = getCardImagePath(card);
+    if (mapped) return encodeURI(mapped);
+  }
+  return getFallbackImage();
 }
 
 function renderReaders() {
   const container = document.getElementById("readerList");
+  if (!container) return;
   container.innerHTML = "";
 
-  READERS.forEach((reader) => {
+  const readers = Array.isArray(window.READERS)
+    ? window.READERS
+    : (typeof READERS !== "undefined" && Array.isArray(READERS) ? READERS : []);
+
+  if (!readers.length) {
+    container.innerHTML = `<p class="card-en">尚未載入占卜師資料，請確認 data.js 載入順序。</p>`;
+    return;
+  }
+
+  readers.forEach((reader) => {
     const el = document.createElement("div");
     el.className = "option-card";
+    const normalSrc = reader.normalImage || reader.activeImage || "";
     el.innerHTML = `
-      <img src="${encodeURI(reader.normalImage)}" alt="${reader.name}" />
-      <strong>${reader.name}</strong>
-      <div class="card-en">${reader.title}</div>
+      <img src="${encodeURI(normalSrc)}" alt="${reader.name || ""}" />
+      <strong>${reader.name || ""}</strong>
+      <div class="card-en">${reader.title || ""}</div>
     `;
+
+    const img = el.querySelector("img");
+    img.addEventListener("error", () => {
+      if (img.dataset.fallbackApplied) return;
+      img.dataset.fallbackApplied = "1";
+      const fallback = reader.activeImage || getFallbackImage();
+      if (fallback) img.src = encodeURI(fallback);
+    });
+
     el.addEventListener("click", () => {
       selectedReader = reader;
       document.querySelectorAll("#readerList .option-card").forEach((c) => c.classList.remove("is-selected"));
       el.classList.add("is-selected");
-      document.getElementById("readerName").textContent = reader.name;
-      document.getElementById("readerTitle").textContent = reader.title;
-      document.getElementById("readerBio").textContent = reader.bio;
+
+      const nameEl = document.getElementById("readerName");
+      const titleEl = document.getElementById("readerTitle");
+      const bioEl = document.getElementById("readerBio");
+      if (nameEl) nameEl.textContent = reader.name || "";
+      if (titleEl) titleEl.textContent = reader.title || "";
+      if (bioEl) bioEl.textContent = reader.bio || "";
+
       setReaderPose(false);
-      document.getElementById("toStep2Btn").disabled = false;
+      const nextBtn = document.getElementById("toStep2Btn");
+      if (nextBtn) nextBtn.disabled = false;
     });
+
     container.appendChild(el);
   });
 }
 
 function renderDecks() {
   const container = document.getElementById("deckList");
+  if (!container) return;
   container.innerHTML = "";
 
-  DECKS.forEach((deck) => {
+  const decks = Array.isArray(window.DECKS)
+    ? window.DECKS
+    : (typeof DECKS !== "undefined" && Array.isArray(DECKS) ? DECKS : []);
+
+  if (!decks.length) {
+    container.innerHTML = `<p class="card-en">尚未載入牌組資料。</p>`;
+    return;
+  }
+
+  decks.forEach((deck) => {
     const el = document.createElement("div");
     el.className = "option-card";
     el.innerHTML = `
-      <img src="${encodeURI(deck.image)}" alt="${deck.name}" />
-      <strong>${deck.name}</strong>
+      <img src="${encodeURI(deck.image || "")}" alt="${deck.name || ""}" />
+      <strong>${deck.name || ""}</strong>
     `;
+
+    const img = el.querySelector("img");
+    img.addEventListener("error", () => {
+      if (img.dataset.fallbackApplied) return;
+      img.dataset.fallbackApplied = "1";
+      img.src = `${getBasePath()}deck_starry.jpg`;
+    });
+
     el.addEventListener("click", () => {
       selectedDeck = deck;
       document.querySelectorAll("#deckList .option-card").forEach((c) => c.classList.remove("is-selected"));
       el.classList.add("is-selected");
-      document.getElementById("toStep3Btn").disabled = false;
+      const nextBtn = document.getElementById("toStep3Btn");
+      if (nextBtn) nextBtn.disabled = false;
     });
+
     container.appendChild(el);
   });
 }
 
 function renderSpreads() {
   const container = document.getElementById("spreadList");
+  if (!container) return;
   container.innerHTML = "";
 
-  SPREADS.forEach((spread, idx) => {
+  const spreads = Array.isArray(window.SPREADS)
+    ? window.SPREADS
+    : (typeof SPREADS !== "undefined" && Array.isArray(SPREADS) ? SPREADS : []);
+
+  if (!spreads.length) {
+    container.innerHTML = `<p class="card-en">尚未載入牌陣資料。</p>`;
+    return;
+  }
+
+  spreads.forEach((spread, idx) => {
     const el = document.createElement("div");
     el.className = `option-card ${idx === 0 ? "is-selected" : ""}`;
-    el.innerHTML = `<strong>${spread.name}</strong><div class="card-en">${spread.positions.length} 張牌</div>`;
+    const count = Array.isArray(spread.positions) ? spread.positions.length : 0;
+    el.innerHTML = `<strong>${spread.name}</strong><div class="card-en">${count} 張牌</div>`;
     if (idx === 0) selectedSpread = spread;
 
     el.addEventListener("click", () => {
@@ -90,20 +166,36 @@ function renderSpreads() {
       document.querySelectorAll("#spreadList .option-card").forEach((c) => c.classList.remove("is-selected"));
       el.classList.add("is-selected");
     });
+
     container.appendChild(el);
   });
 }
 
 function drawCards() {
-  userQuestion = document.getElementById("questionInput").value.trim() || "請為我指引當下最重要的課題";
-  const pool = [...TAROT_CARDS];
+  const cardsPool = Array.isArray(window.TAROT_CARDS)
+    ? window.TAROT_CARDS
+    : (typeof TAROT_CARDS !== "undefined" && Array.isArray(TAROT_CARDS) ? TAROT_CARDS : []);
+
+  if (!selectedSpread || !Array.isArray(selectedSpread.positions) || !selectedSpread.positions.length) {
+    alert("請先選擇牌陣。");
+    return;
+  }
+  if (!cardsPool.length) {
+    alert("塔羅牌資料尚未載入。");
+    return;
+  }
+
+  const inputEl = document.getElementById("questionInput");
+  userQuestion = (inputEl?.value || "").trim() || "請為我指引當下最重要的課題";
+
+  const pool = [...cardsPool];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
   pickedCards = selectedSpread.positions.map((position, idx) => {
-    const base = pool[idx];
+    const base = pool[idx % pool.length];
     return {
       position,
       card: {
@@ -113,11 +205,15 @@ function drawCards() {
     };
   });
 
-  document.getElementById("questionPreview").textContent = `問題：${userQuestion}`;
+  const qPreview = document.getElementById("questionPreview");
+  if (qPreview) qPreview.textContent = `問題：${userQuestion}`;
+
   const summary = document.getElementById("pickedSummary");
-  summary.innerHTML = pickedCards
-    .map((item) => `<span class="pos-tag">${item.position.name}：${item.card.name_zh}</span>`)
-    .join("");
+  if (summary) {
+    summary.innerHTML = pickedCards
+      .map((item) => `<span class="pos-tag">${item.position.name}：${item.card.name_zh}</span>`)
+      .join("");
+  }
 
   switchStep("step3", "step4");
 }
@@ -156,12 +252,24 @@ async function callGemini(systemPrompt, userPrompt) {
 }
 
 async function revealAndInterpret() {
+  if (!selectedReader) {
+    alert("請先選擇占卜師。");
+    return;
+  }
+  if (!pickedCards.length) {
+    alert("請先完成抽牌。");
+    return;
+  }
+
   switchStep("step4", "step5");
   setReaderPose(true);
 
   const displayDiv = document.getElementById("drawnCardsDisplay");
+  if (!displayDiv) return;
   displayDiv.innerHTML = "";
+
   const activeMask = DECK_MASK_MAP[selectedDeck?.themeClass] || DECK_MASK_MAP["theme-starry"];
+  const deckBackUrl = getFallbackImage();
 
   const flipElements = pickedCards.map((item, idx) => {
     const isRev = Boolean(item.card.isReversed);
@@ -173,7 +281,7 @@ async function revealAndInterpret() {
     cardWrap.className = `flip-card ${isRev ? "is-reversed" : ""}`;
     cardWrap.innerHTML = `
       <div class="flip-card-inner">
-        <div class="flip-card-face flip-card-back" style="background-image:url('${encodeURI(selectedDeck.image)}')"></div>
+        <div class="flip-card-face flip-card-back" style="background-image:url('${deckBackUrl}')"></div>
         <div class="flip-card-face flip-card-front">
           <div class="card-artwork-wrap ${isRev ? "is-reversed" : ""}" style="--deck-mask:${activeMask};">
             <img src="${artworkSrc}" alt="${item.card.name_zh}" class="card-artwork" />
@@ -181,7 +289,7 @@ async function revealAndInterpret() {
           <div class="card-meta">
             <div><span class="pos-tag">${item.position.name}</span></div>
             <h3>${item.card.name_zh}</h3>
-            <p class="card-en">${item.card.name_en}</p>
+            <p class="card-en">${item.card.name_en || ""}</p>
             <p class="${orientationClass}">${orientationText}</p>
           </div>
         </div>
@@ -192,7 +300,7 @@ async function revealAndInterpret() {
     imgEl.addEventListener("error", () => {
       if (imgEl.dataset.fallbackApplied) return;
       imgEl.dataset.fallbackApplied = "1";
-      imgEl.src = encodeURI(selectedDeck.image);
+      imgEl.src = deckBackUrl;
     });
 
     cardWrap.addEventListener("click", () => cardWrap.classList.toggle("is-flipped"));
@@ -212,46 +320,74 @@ async function revealAndInterpret() {
     })
     .join("\n");
 
-  const userPrompt = `占卜問題：「${userQuestion}」\n使用牌陣：${selectedSpread.name}\n抽牌結果：\n${cardsDetailText}`;
-  document.getElementById("aiReadingResult").textContent = "正在為您連結牌義與問題，請稍候...";
+  const userPrompt = `占卜問題：「${userQuestion}」\n使用牌陣：${selectedSpread?.name || ""}\n抽牌結果：\n${cardsDetailText}`;
+  const resultEl = document.getElementById("aiReadingResult");
+  if (resultEl) resultEl.textContent = "正在為您連結牌義與問題，請稍候...";
 
   try {
-    const readingText = await callGemini(selectedReader.systemPrompt, userPrompt);
-    document.getElementById("aiReadingResult").textContent = readingText;
+    const readingText = await callGemini(selectedReader.systemPrompt || "", userPrompt);
+    if (resultEl) resultEl.textContent = readingText;
   } catch (err) {
-    document.getElementById("aiReadingResult").textContent = "解牌過程發生錯誤：" + err.message;
+    if (resultEl) resultEl.textContent = "解牌過程發生錯誤：" + err.message;
   }
 }
 
 function resetApp() {
+  const spreads = Array.isArray(window.SPREADS)
+    ? window.SPREADS
+    : (typeof SPREADS !== "undefined" && Array.isArray(SPREADS) ? SPREADS : []);
+
   selectedReader = null;
   selectedDeck = null;
-  selectedSpread = SPREADS[0] || null;
+  selectedSpread = spreads[0] || null;
   userQuestion = "";
   pickedCards = [];
-  document.getElementById("questionInput").value = "";
-  document.getElementById("toStep2Btn").disabled = true;
-  document.getElementById("toStep3Btn").disabled = true;
-  document.getElementById("readerName").textContent = "尚未選擇占卜師";
-  document.getElementById("readerTitle").textContent = "";
-  document.getElementById("readerBio").textContent = "";
-  document.getElementById("readerPortrait").src = `${CARD_BASE_PATH}chrisrain_normal.jpg`;
+
+  const qInput = document.getElementById("questionInput");
+  if (qInput) qInput.value = "";
+
+  const btn2 = document.getElementById("toStep2Btn");
+  const btn3 = document.getElementById("toStep3Btn");
+  if (btn2) btn2.disabled = true;
+  if (btn3) btn3.disabled = true;
+
+  const nameEl = document.getElementById("readerName");
+  const titleEl = document.getElementById("readerTitle");
+  const bioEl = document.getElementById("readerBio");
+  const portraitEl = document.getElementById("readerPortrait");
+  const resultEl = document.getElementById("aiReadingResult");
+
+  if (nameEl) nameEl.textContent = "尚未選擇占卜師";
+  if (titleEl) titleEl.textContent = "";
+  if (bioEl) bioEl.textContent = "";
+  if (portraitEl) portraitEl.src = `${getBasePath()}chrisrain_normal.jpg`;
+  if (resultEl) resultEl.textContent = "";
+
   document.querySelectorAll(".step-box").forEach((box) => box.classList.remove("is-active"));
-  document.getElementById("step1").classList.add("is-active");
+  document.getElementById("step1")?.classList.add("is-active");
+
   renderReaders();
   renderDecks();
   renderSpreads();
 }
 
-document.getElementById("toStep2Btn").addEventListener("click", () => switchStep("step1", "step2"));
-document.getElementById("backToStep1Btn").addEventListener("click", () => switchStep("step2", "step1"));
-document.getElementById("toStep3Btn").addEventListener("click", () => switchStep("step2", "step3"));
-document.getElementById("backToStep2Btn").addEventListener("click", () => switchStep("step3", "step2"));
-document.getElementById("drawCardsBtn").addEventListener("click", drawCards);
-document.getElementById("backToStep3Btn").addEventListener("click", () => switchStep("step4", "step3"));
-document.getElementById("revealBtn").addEventListener("click", revealAndInterpret);
-document.getElementById("resetBtn").addEventListener("click", resetApp);
+function initApp() {
+  document.getElementById("toStep2Btn")?.addEventListener("click", () => switchStep("step1", "step2"));
+  document.getElementById("backToStep1Btn")?.addEventListener("click", () => switchStep("step2", "step1"));
+  document.getElementById("toStep3Btn")?.addEventListener("click", () => switchStep("step2", "step3"));
+  document.getElementById("backToStep2Btn")?.addEventListener("click", () => switchStep("step3", "step2"));
+  document.getElementById("drawCardsBtn")?.addEventListener("click", drawCards);
+  document.getElementById("backToStep3Btn")?.addEventListener("click", () => switchStep("step4", "step3"));
+  document.getElementById("revealBtn")?.addEventListener("click", revealAndInterpret);
+  document.getElementById("resetBtn")?.addEventListener("click", resetApp);
 
-renderReaders();
-renderDecks();
-renderSpreads();
+  renderReaders();
+  renderDecks();
+  renderSpreads();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
