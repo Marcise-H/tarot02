@@ -20,7 +20,7 @@ const RANK_LABELS = {
 const READERS = [
   {
     id: "chrisrain",
-    name: "クリスレイン",
+    name: "克里斯雷恩",
     title: "星象與心理洞察占卜師",
     bio: "擅長把牌面象徵轉化為可執行的行動建議，語氣沉穩直接。",
     normalImage: `${CARD_BASE_PATH}chrisrain_normal.jpg`,
@@ -29,7 +29,7 @@ const READERS = [
   },
   {
     id: "sitaqin",
-    name: "西塔ミコト",
+    name: "希塔琴",
     title: "暗夜與原型解碼占卜師",
     bio: "專注於潛意識盲點、關係張力與轉折期的深層提醒。",
     normalImage: `${CARD_BASE_PATH}sitaqin_normal.jpg`,
@@ -38,7 +38,7 @@ const READERS = [
   },
   {
     id: "kurumi",
-    name: "石川クルミ",
+    name: "胡桃",
     title: "溫柔儀式感占卜師",
     bio: "以柔和節奏陪伴提問者梳理情緒，適合迷惘與自我對話。",
     normalImage: `${CARD_BASE_PATH}kurumi_normal.jpg`,
@@ -78,15 +78,126 @@ const SPREADS = [
   {
     id: "single",
     name: "單張指引",
-    positions: [{ name: "核心指引", meaning: "當下最關鍵的提醒" }]
+    category: "日常",
+    description: "快速聚焦當下最核心的提醒與能量。",
+    positions: [
+      { name: "核心指引", meaning: "當下最關鍵的提醒" }
+    ]
   },
   {
     id: "three-card",
     name: "時間之流（三張）",
+    category: "時間軸",
+    description: "檢視事件起因、現況焦點與發展趨勢。",
     positions: [
       { name: "過去", meaning: "起因與背景" },
       { name: "現在", meaning: "現況與焦點" },
       { name: "未來", meaning: "發展趨勢" }
+    ]
+  },
+  {
+    id: "mind-body-spirit",
+    name: "身心靈牌陣（三張）",
+    category: "自我",
+    description: "同步盤點思考邏輯、情緒狀態與實際行動。",
+    positions: [
+      { name: "心智", meaning: "想法與判斷" },
+      { name: "情感", meaning: "狀態與感受" },
+      { name: "行動", meaning: "下一步方向" }
+    ]
+  },
+  {
+    id: "relationship",
+    name: "關係現況（三張）",
+    category: "感情",
+    description: "釐清雙方立場與互動張力的核心。",
+    positions: [
+      { name: "你的立場", meaning: "你目前的態度與期待" },
+      { name: "對方立場", meaning: "對方的狀態與反應" },
+      { name: "互動核心", meaning: "兩人之間的關鍵課題" }
+    ]
+  },
+  {
+    id: "four-elements",
+    name: "四象局勢拆解（四張）",
+    category: "綜合",
+    description: "從外在環境、內在狀態、盲點與行動四個維度切入。",
+    positions: [
+      { name: "外在環境", meaning: "客觀條件與周圍局勢" },
+      { name: "內在狀態", meaning: "當事人的心理與能量" },
+      { name: "阻礙或盲點", meaning: "容易忽略的卡點" },
+      { name: "建議行動", meaning: "最務實的切入做法" }
+    ]
+  },
+  {
+    id: "choice-five",
+    name: "二擇一牌陣（五張）",
+    category: "抉擇",
+    description: "比較兩條路線的發展過程與潛在結果。",
+    positions: [
+      { name: "現況", meaning: "做決定前的起點" },
+      { name: "選項 A 發展", meaning: "走第一條路的過程與變數" },
+      { name: "選項 A 結果", meaning: "第一條路帶來的收穫或代價" },
+      { name: "選項 B 發展", meaning: "走第二條路的過程與變數" },
+      { name: "選項 B 結果", meaning: "第二條路帶來的收穫或代價" }
+    ]
+  },
+  {
+    id: "love-dynamics",
+    name: "感情發展觀察（五張）",
+    category: "感情",
+    description: "適合曖昧、伴侶磨合或關係停滯期的深度檢視。",
+    positions: [
+      { name: "我的心態", meaning: "你真正渴望與害怕的事" },
+      { name: "對方心態", meaning: "對方目前的投入與保留" },
+      { name: "現況連結", meaning: "關係目前的真實溫度" },
+      { name: "潛在阻礙", meaning: "溝通落差或外在干擾" },
+      { name: "未來走向", meaning: "顺應現況後的演變方向" }
+    ]
+  },
+  {
+    id: "career-roadmap",
+    name: "事業與專案推進（五張）",
+    category: "事業",
+    description: "評估計畫可行性、優勢、風險與階段成果。",
+    positions: [
+      { name: "目標定位", meaning: "核心價值與切入點" },
+      { name: "目前優勢", meaning: "可放大的能力或資源" },
+      { name: "瓶頸風險", meaning: "需要提前控管的隱憂" },
+      { name: "關鍵助力", meaning: "可借力的人事物或工具" },
+      { name: "階段成果", meaning: "近期可預期的產出" }
+    ]
+  },
+  {
+    id: "blindspot-six",
+    name: "決策盲點與轉機（六張）",
+    category: "抉擇",
+    description: "拆解表象與動機，找出翻盤或破局的切口。",
+    positions: [
+      { name: "表面問題", meaning: "目前最顯眼的困擾" },
+      { name: "深層動機", meaning: "驅動選擇的真實渴望" },
+      { name: "隱藏變數", meaning: "尚未浮現的條件" },
+      { name: "過去影響", meaning: "歷史慣性帶來的牽制" },
+      { name: "可行策略", meaning: "調整節奏的具體方案" },
+      { name: "最終收穫", meaning: "走完流程後的核心轉化" }
+    ]
+  },
+  {
+    id: "celtic-cross-10",
+    name: "凱爾特十字（十張）",
+    category: "深度",
+    description: "全面剖析事件結構、內外張力與長線結果。",
+    positions: [
+      { name: "核心現況", meaning: "事件當下的主軸" },
+      { name: "衝突與挑戰", meaning: "交叉施壓的阻力或助力" },
+      { name: "潛意識根基", meaning: "尚未意識到的底層邏輯" },
+      { name: "近期過去", meaning: "剛結束或仍在發酵的因" },
+      { name: "可能頂點", meaning: "最理想或最顯著的目標" },
+      { name: "近期未來", meaning: "接下來即將發生的推進" },
+      { name: "自我態度", meaning: "提問者面對局勢的姿態" },
+      { name: "環境影響", meaning: "他人、制度或大環境作用" },
+      { name: "希望與恐懼", meaning: "期待與擔憂的交織" },
+      { name: "總結結果", meaning: "綜合所有牌位後的收束" }
     ]
   }
 ];
@@ -174,11 +285,6 @@ function buildTarotDeck() {
 
 const TAROT_CARDS = buildTarotDeck();
 
-/**
- * 依 GitHub 現有素材命名自動對應：
- * - 大牌 0~21 -> 0.jpg ~ 21.jpg
- * - 小牌 -> {suit_zh}{rank_zh}.jpg（例如 權杖騎士.jpg）
- */
 function getCardImagePath(card) {
   if (!card) return encodeURI(`${CARD_BASE_PATH}deck_starry.jpg`);
 
