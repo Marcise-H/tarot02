@@ -2,12 +2,90 @@
 const WORKER_URL = "https://tarot-api.game59667.workers.dev";
 
 // 狀態管理
+let selectedReader = READERS[0];
 let userQuestion = "";
 let selectedSpread = null;
 let currentDeck = [];
 let cutPiles = [];
 let mergeOrder = [];
 let pickedCards = [];
+
+// 預載所有占卜師雙姿態圖片，切換時零延遲
+function preloadReaderImages() {
+  READERS.forEach(reader => {
+    const imgNormal = new Image();
+    imgNormal.src = reader.avatar;
+    const imgActive = new Image();
+    imgActive.src = reader.avatarActive;
+  });
+}
+
+// 渲染「步驟 0」占卜師選擇卡片
+function renderReaders() {
+  const container = document.getElementById("reader-list");
+  if (!container) return;
+
+  container.innerHTML = READERS.map(reader => `
+    <div 
+      class="reader-card ${reader.id === selectedReader.id ? "selected" : ""}" 
+      data-reader-id="${reader.id}"
+    >
+      <div class="reader-card-img-wrap">
+        <img src="${reader.avatar}" alt="${reader.name}" />
+      </div>
+      <h3>${reader.name}</h3>
+      <p class="reader-title">${reader.title}</p>
+      <p class="reader-desc">${reader.description}</p>
+    </div>
+  `).join("");
+
+  container.querySelectorAll(".reader-card").forEach(card => {
+    card.addEventListener("click", () => {
+      selectReader(card.dataset.readerId);
+    });
+  });
+}
+
+// 切換選擇的占卜師
+function selectReader(readerId) {
+  const found = READERS.find(r => r.id === readerId);
+  if (!found) return;
+  selectedReader = found;
+
+  document.querySelectorAll(".reader-card").forEach(card => {
+    card.classList.toggle("selected", card.dataset.readerId === readerId);
+  });
+
+  setReaderPose(false);
+}
+
+// 雙姿態切換：isReading = true 切換成解牌姿態；false 恢復日常姿態
+function setReaderPose(isReading = false) {
+  const imgEl = document.getElementById("active-reader-img");
+  const nameEl = document.getElementById("active-reader-name");
+  const titleEl = document.getElementById("active-reader-title");
+  if (!imgEl || !selectedReader) return;
+
+  const targetSrc = isReading ? selectedReader.avatarActive : selectedReader.avatar;
+  if (imgEl.getAttribute("src") !== targetSrc) {
+    imgEl.classList.add("switching");
+    setTimeout(() => {
+      imgEl.src = targetSrc;
+      imgEl.alt = `${selectedReader.name}（${isReading ? "解牌姿態" : "日常姿態"}）`;
+      imgEl.classList.remove("switching");
+    }, 180);
+  }
+
+  if (nameEl) nameEl.textContent = selectedReader.name;
+  if (titleEl) titleEl.textContent = selectedReader.title;
+}
+
+// 頁面載入時初始化
+document.addEventListener("DOMContentLoaded", () => {
+  preloadReaderImages();
+  renderReaders();
+  setReaderPose(false);
+});
 
 // 清理模型可能回傳的 Markdown 程式碼區塊標記（例如 ```json ... ```）
 function cleanJsonText(rawText) {
@@ -98,6 +176,9 @@ document.getElementById("recommendBtn").addEventListener("click", async () => {
     const rawText = await callGemini(systemPrompt, userPrompt, schema);
     const result = JSON.parse(cleanJsonText(rawText));
     renderSpreadOptions(result);
+    // 隱藏步驟 0（選擇占卜師）並切換到步驟 2
+    const stepReader = document.getElementById("step-reader");
+    if (stepReader) stepReader.classList.add("hidden");
     switchStep("step1", "step2");
   } catch (err) {
     alert("推薦牌陣時發生錯誤：\n" + err.message);
@@ -259,9 +340,10 @@ function pickCard(deckIndex, element) {
   }
 }
 
-// 步驟 4 -> 步驟 5：翻牌並呼叫 AI 解讀
+// 步驟 4 -> 步驟 5：翻牌、切換解牌姿態並呼叫 AI 解讀
 async function revealAndInterpret() {
   switchStep("step4", "step5");
+  setReaderPose(true); // 切換為該占卜師的「解牌姿態」
 
   const displayDiv = document.getElementById("drawnCardsDisplay");
   displayDiv.innerHTML = "";
@@ -286,12 +368,7 @@ async function revealAndInterpret() {
     return `${idx + 1}. 牌位【${item.position.name}】（${item.position.meaning}）：抽到《${item.card.name_zh}》(${state})，核心牌義關鍵字：${keywords}`;
   }).join("\n");
 
-  const systemPrompt = `你是一位溫暖、洞察力敏銳且富有同理心的專業塔羅占卜師。
-請嚴格遵守以下規則進行解讀：
-1. 只能根據使用者抽出的牌、正逆位狀態與對應牌位進行解析，絕對不可提及未抽出的牌。
-2. 逐一針對每個牌位，明確點出「牌位名稱」、「牌名」與「正逆位」，結合使用者問題深入剖析。
-3. 最後提供一段「整體牌面總結與具體行動建議」。
-4. 全程使用流暢、自然的繁體中文與 Markdown 條列排版。`;
+  const systemPrompt = selectedReader.systemPrompt;
 
   const userPrompt = `占卜問題：「${userQuestion}」
 使用牌陣：${selectedSpread.name}
