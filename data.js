@@ -178,7 +178,7 @@ const SPREADS = [
   }
 ];
 
-const TAROT_CARDS = [
+const MAJOR_ARCANA = [
   { id: 0, name_zh: "愚者", name_en: "The Fool", upright: "新起點、冒險、純真、信任", reversed: "魯莽、猶豫、脫節、輕率" },
   { id: 1, name_zh: "魔術師", name_en: "The Magician", upright: "創造力、資源整合、專注、行動", reversed: "操弄、分散、自信不足、掩飾" },
   { id: 2, name_zh: "女祭司", name_en: "The High Priestess", upright: "直覺、靜觀、秘密、智慧", reversed: "壓抑、表面化、猜疑、忽略訊號" },
@@ -202,6 +202,49 @@ const TAROT_CARDS = [
   { id: 20, name_zh: "審判", name_en: "Judgement", upright: "召喚、覺醒、清算、新階段", reversed: "自我批判、猶豫回應、錯過時機" },
   { id: 21, name_zh: "世界", name_en: "The World", upright: "圓滿、整合、到位、新循環", reversed: "收尾未竟、差臨門一腳、封閉" }
 ];
+
+const SUITS = [
+  { key: "wands", zh: "權杖", en: "Wands", element: "火象行動與企圖" },
+  { key: "cups", zh: "聖杯", en: "Cups", element: "水象情感與連結" },
+  { key: "swords", zh: "寶劍", en: "Swords", element: "風象思維與衝突" },
+  { key: "pentacles", zh: "錢幣", en: "Pentacles", element: "土象物質與累積" }
+];
+
+const RANKS = [
+  { num: "一", en: "Ace", up: "開端、種子、純粹能量", rev: "受阻、延遲、起點偏斜" },
+  { num: "二", en: "Two", up: "權衡、互動、雙向選擇", rev: "猶豫、失衡、拉扯" },
+  { num: "三", en: "Three", up: "擴展、協作、初步成形", rev: "裂痕、延後、溝通落差" },
+  { num: "四", en: "Four", up: "穩固、界線、暫時休整", rev: "僵化、倦怠、防備過高" },
+  { num: "五", en: "Five", up: "磨合、考驗、衝突張力", rev: "和解、止損、退一步看" },
+  { num: "六", en: "Six", up: "推進、回饋、階段成果", rev: "卡關、自滿、收尾不順" },
+  { num: "七", en: "Seven", up: "堅持、策略、守住立場", rev: "動搖、透支、防線鬆動" },
+  { num: "八", en: "Eight", up: "加速、收束、專注執行", rev: "失序、急躁、節奏打亂" },
+  { num: "九", en: "Nine", up: "臨界、韌性、守護成果", rev: "防備過度、疲憊、孤軍奮戰" },
+  { num: "十", en: "Ten", up: "圓滿、承擔、階段總結", rev: "超載、失焦、尾聲沉重" },
+  { num: "侍者", en: "Page", up: "訊息、好奇、學習起點", rev: "分心、生澀、流言" },
+  { num: "騎士", en: "Knight", up: "衝刺、表態、果斷行動", rev: "冒進、反覆、說多做少" },
+  { num: "皇后", en: "Queen", up: "成熟、包容、內在掌握", rev: "敏感、情緒化、自我懷疑" },
+  { num: "國王", en: "King", up: "統御、定調、長遠格局", rev: "武斷、剛愎、掌控失當" }
+];
+
+function buildMinorArcana() {
+  const cards = [];
+  let nextId = 22;
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      cards.push({
+        id: nextId++,
+        name_zh: `${suit.zh}${rank.num}`,
+        name_en: `${rank.en} of ${suit.en}`,
+        upright: `${suit.element}、${rank.up}`,
+        reversed: `${suit.element}、${rank.rev}`
+      });
+    }
+  }
+  return cards;
+}
+
+const TAROT_CARDS = [...MAJOR_ARCANA, ...buildMinorArcana()];
 
 function getCardImagePath(card) {
   if (!card) return "";
