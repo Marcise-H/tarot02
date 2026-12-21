@@ -1,4 +1,4 @@
-const CARD_BASE_PATH = "images/cards/";
+const CARD_BASE_PATH = "images/";
 
 const RANK_LABELS = {
   1: "王牌",
