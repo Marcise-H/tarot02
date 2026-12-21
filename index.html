@@ -39,11 +39,7 @@
           <h2>3. 選擇牌陣與問題</h2>
           <div id="spreadList" class="option-grid option-grid--compact"></div>
           <label class="field-label" for="questionInput">想詢問的問題</label>
-          <textarea
-            id="questionInput"
-            rows="3"
-            placeholder="例如：我接下來三個月的工作與人際發展如何？"
-          ></textarea>
+          <textarea id="questionInput" rows="3" placeholder="例如：我接下來三個月的工作與人際發展如何？"></textarea>
           <div class="actions">
             <button id="backToStep2Btn" type="button" class="btn btn-ghost">上一步</button>
             <button id="drawCardsBtn" type="button" class="btn btn-primary">前往洗牌與切牌</button>
@@ -56,7 +52,9 @@
 
           <div class="ritual-controls">
             <button id="shuffleBtn" type="button" class="btn btn-ghost">洗牌</button>
-            <button id="cutBtn" type="button" class="btn btn-ghost">切牌並合牌</button>
+            <button id="cutBtn" type="button" class="btn btn-ghost">切一刀</button>
+            <button id="mergeBtn" type="button" class="btn btn-primary">合牌並展開選牌</button>
+            <span id="cutCountBadge" class="cut-badge">已切 0 刀</span>
             <span id="pickStatus" class="pick-status"></span>
           </div>
 
@@ -66,9 +64,10 @@
               <div class="stack-card stack-center"></div>
               <div class="stack-card stack-right"></div>
             </div>
+            <div id="cutPiles" class="cut-piles"></div>
           </div>
 
-          <div id="fanBoard" class="fan-board"></div>
+          <div id="fanBoard" class="fan-board is-locked"></div>
           <div id="pickedSummary" class="summary-tags"></div>
 
           <div class="actions">
