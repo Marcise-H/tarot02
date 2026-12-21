@@ -10,35 +10,28 @@ let currentDeck = [];
 let cutPiles = [];
 let mergeOrder = [];
 let pickedCards = [];
+let isMergingDeck = false;
+let shuffleTimer = null;
 
-// 預載所有占卜師雙姿態圖片，切換時零延遲
 function preloadReaderImages() {
   READERS.forEach(reader => {
-    const imgNormal = new Image();
-    imgNormal.src = reader.avatar;
-    const imgActive = new Image();
-    imgActive.src = reader.avatarActive;
+    new Image().src = reader.avatar;
+    new Image().src = reader.avatarActive;
   });
 }
 
-// 預載 4 套牌背圖片
 function preloadDeckImages() {
   TAROT_DECKS.forEach(deck => {
-    const img = new Image();
-    img.src = deck.image;
+    new Image().src = deck.image;
   });
 }
 
-// 渲染「步驟 0」占卜師選擇卡片
 function renderReaders() {
   const container = document.getElementById("reader-list");
   if (!container) return;
 
   container.innerHTML = READERS.map(reader => `
-    <div 
-      class="reader-card ${reader.id === selectedReader.id ? "selected" : ""}" 
-      data-reader-id="${reader.id}"
-    >
+    <div class="reader-card ${reader.id === selectedReader.id ? "selected" : ""}" data-reader-id="${reader.id}">
       <div class="reader-card-img-wrap">
         <img src="${reader.avatar}" alt="${reader.name}" />
       </div>
@@ -49,13 +42,10 @@ function renderReaders() {
   `).join("");
 
   container.querySelectorAll(".reader-card").forEach(card => {
-    card.addEventListener("click", () => {
-      selectReader(card.dataset.readerId);
-    });
+    card.addEventListener("click", () => selectReader(card.dataset.readerId));
   });
 }
 
-// 切換選擇的占卜師
 function selectReader(readerId) {
   const found = READERS.find(r => r.id === readerId);
   if (!found) return;
@@ -68,16 +58,12 @@ function selectReader(readerId) {
   setReaderPose(false);
 }
 
-// 渲染「步驟 0」牌組選擇卡片
 function renderDecks() {
   const container = document.getElementById("deck-list");
   if (!container) return;
 
   container.innerHTML = TAROT_DECKS.map(deck => `
-    <div 
-      class="deck-card ${deck.id === selectedDeck.id ? "selected" : ""}" 
-      data-deck-id="${deck.id}"
-    >
+    <div class="deck-card ${deck.id === selectedDeck.id ? "selected" : ""}" data-deck-id="${deck.id}">
       <div class="deck-card-preview">
         <img src="${deck.image}" alt="${deck.name}" />
       </div>
@@ -87,13 +73,10 @@ function renderDecks() {
   `).join("");
 
   container.querySelectorAll(".deck-card").forEach(card => {
-    card.addEventListener("click", () => {
-      selectDeck(card.dataset.deckId);
-    });
+    card.addEventListener("click", () => selectDeck(card.dataset.deckId));
   });
 }
 
-// 切換選擇的牌組
 function selectDeck(deckId) {
   const found = TAROT_DECKS.find(d => d.id === deckId);
   if (!found) return;
@@ -104,7 +87,6 @@ function selectDeck(deckId) {
   });
 }
 
-// 雙姿態切換：isReading = true 切換成解牌姿態；false 恢復日常姿態
 function setReaderPose(isReading = false) {
   const imgEl = document.getElementById("active-reader-img");
   const nameEl = document.getElementById("active-reader-name");
@@ -125,7 +107,6 @@ function setReaderPose(isReading = false) {
   if (titleEl) titleEl.textContent = selectedReader.title;
 }
 
-// 頁面載入時初始化
 document.addEventListener("DOMContentLoaded", () => {
   preloadReaderImages();
   preloadDeckImages();
@@ -134,7 +115,6 @@ document.addEventListener("DOMContentLoaded", () => {
   setReaderPose(false);
 });
 
-// 清理模型可能回傳的 Markdown 程式碼區塊標記
 function cleanJsonText(rawText) {
   return rawText
     .replace(/^```json\s*/i, "")
@@ -143,7 +123,6 @@ function cleanJsonText(rawText) {
     .trim();
 }
 
-// 透過 Cloudflare Worker 呼叫 Gemini API（附帶 25 秒逾時中斷保護）
 async function callGemini(systemPrompt, userPrompt, responseSchema = null) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 25000);
@@ -171,7 +150,6 @@ async function callGemini(systemPrompt, userPrompt, responseSchema = null) {
   }
 }
 
-// 步驟 1 -> 步驟 2：AI 推薦牌陣
 document.getElementById("recommendBtn").addEventListener("click", async () => {
   userQuestion = document.getElementById("questionInput").value.trim();
   if (!userQuestion) return alert("請先輸入你想占卜的問題！");
@@ -202,15 +180,15 @@ document.getElementById("recommendBtn").addEventListener("click", async () => {
   const schema = {
     type: "OBJECT",
     properties: {
-      overall_advice: { type: "STRING", description: "給使用者的簡短選陣建議" },
+      overall_advice: { type: "STRING" },
       recommendations: {
         type: "ARRAY",
         items: {
           type: "OBJECT",
           properties: {
             spread_id: { type: "STRING" },
-            pros: { type: "STRING", description: "此牌陣適合這個問題的優點" },
-            cons: { type: "STRING", description: "此牌陣針對這個問題的限制或缺點" }
+            pros: { type: "STRING" },
+            cons: { type: "STRING" }
           },
           required: ["spread_id", "pros", "cons"]
         }
@@ -259,19 +237,52 @@ function renderSpreadOptions(aiResult) {
   });
 }
 
-// 步驟 2 -> 步驟 3：選定牌陣並執行洗牌
+function playShuffleAnimation(durationMs = 1300) {
+  const stage = document.getElementById("shuffleStage");
+  if (!stage) return;
+
+  const cardCount = 7;
+  stage.innerHTML = Array.from({ length: cardCount }, (_, i) => {
+    const offset = (i - 3) * 2;
+    return `<div class="shuffle-card" style="background-image:url('${selectedDeck.image}');transform:translateX(${offset}px);"></div>`;
+  }).join("");
+
+  stage.classList.remove("is-shuffling");
+  void stage.offsetWidth;
+  stage.classList.add("is-shuffling");
+
+  clearTimeout(shuffleTimer);
+  shuffleTimer = setTimeout(() => {
+    stage.classList.remove("is-shuffling");
+  }, durationMs);
+}
+
+function replayShuffleAnimation() {
+  isMergingDeck = false;
+  shuffleDeck();
+  const reorderArea = document.getElementById("reorderArea");
+  if (reorderArea) {
+    reorderArea.classList.remove("is-merging", "theme-starry", "theme-gothic", "theme-sakura", "theme-bubbles");
+    reorderArea.classList.add("hidden");
+  }
+  playShuffleAnimation(1200);
+}
+
 function selectSpread(spreadId) {
+  isMergingDeck = false;
   selectedSpread = TAROT_SPREADS.find(s => s.id === spreadId);
   shuffleDeck();
+  const reorderArea = document.getElementById("reorderArea");
+  if (reorderArea) {
+    reorderArea.classList.remove("is-merging", "theme-starry", "theme-gothic", "theme-sakura", "theme-bubbles");
+    reorderArea.classList.add("hidden");
+  }
   switchStep("step2", "step3");
+  playShuffleAnimation(1300);
 }
 
 function shuffleDeck() {
-  const deck = TAROT_CARDS.map(card => ({
-    ...card,
-    isReversed: Math.random() < 0.5
-  }));
-  // Fisher-Yates 洗牌演算法
+  const deck = TAROT_CARDS.map(card => ({ ...card, isReversed: Math.random() < 0.5 }));
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -279,7 +290,6 @@ function shuffleDeck() {
   currentDeck = deck;
 }
 
-// 切牌與牌疊排序邏輯
 function cutDeck(cuts) {
   if (cuts === 0) {
     goToSpreadCards();
@@ -339,15 +349,37 @@ function togglePileOrder(pileIndex) {
 }
 
 document.getElementById("confirmMergeBtn").addEventListener("click", () => {
+  if (isMergingDeck || mergeOrder.length !== cutPiles.length) return;
+  isMergingDeck = true;
+
+  const confirmBtn = document.getElementById("confirmMergeBtn");
+  const reorderArea = document.getElementById("reorderArea");
+  const themeClass = selectedDeck?.themeClass || "theme-starry";
+  confirmBtn.disabled = true;
+
   let merged = [];
   mergeOrder.forEach(pileIdx => {
     merged = merged.concat(cutPiles[pileIdx]);
   });
   currentDeck = merged;
-  goToSpreadCards();
+
+  if (reorderArea) {
+    reorderArea.classList.remove("theme-starry", "theme-gothic", "theme-sakura", "theme-bubbles", "is-merging");
+    reorderArea.classList.add(themeClass);
+    void reorderArea.offsetWidth;
+    reorderArea.classList.add("is-merging");
+  }
+
+  setTimeout(() => {
+    if (reorderArea) {
+      reorderArea.classList.remove("is-merging", themeClass);
+      reorderArea.classList.add("hidden");
+    }
+    isMergingDeck = false;
+    goToSpreadCards();
+  }, 560);
 });
 
-// 步驟 3 -> 步驟 4：攤牌抽牌（動態套用選定的牌背圖）
 function goToSpreadCards() {
   pickedCards = [];
   const needed = selectedSpread.cardCount;
@@ -375,10 +407,7 @@ function pickCard(deckIndex, element) {
 
   element.classList.add("picked");
   const positionInfo = selectedSpread.positions[pickedCards.length];
-  pickedCards.push({
-    position: positionInfo,
-    card: currentDeck[deckIndex]
-  });
+  pickedCards.push({ position: positionInfo, card: currentDeck[deckIndex] });
 
   document.getElementById("pickedCount").textContent = pickedCards.length;
 
@@ -387,7 +416,6 @@ function pickCard(deckIndex, element) {
   }
 }
 
-// 步驟 4 -> 步驟 5：翻牌、切換解牌姿態並呼叫 AI 解讀
 async function revealAndInterpret() {
   switchStep("step4", "step5");
   setReaderPose(true);
@@ -395,18 +423,32 @@ async function revealAndInterpret() {
   const displayDiv = document.getElementById("drawnCardsDisplay");
   displayDiv.innerHTML = "";
 
-  pickedCards.forEach(item => {
+  const flipElements = pickedCards.map((item, idx) => {
     const orientationText = item.card.isReversed ? "逆位 (Reversed)" : "正位 (Upright)";
     const orientationClass = item.card.isReversed ? "orientation-rev" : "orientation-up";
-    const div = document.createElement("div");
-    div.className = "result-card";
-    div.innerHTML = `
-      <span class="pos-tag">${item.position.name}</span>
-      <h3 style="margin:10px 0 4px;">${item.card.name_zh}</h3>
-      <p style="margin:0;font-size:0.85rem;color:#a99ec9;">${item.card.name_en}</p>
-      <p class="${orientationClass}" style="margin:8px 0;">${orientationText}</p>
+
+    const cardWrap = document.createElement("div");
+    cardWrap.className = `flip-card ${item.card.isReversed ? "is-reversed" : ""}`;
+    cardWrap.innerHTML = `
+      <div class="flip-card-inner">
+        <div class="flip-card-face flip-card-back" style="background-image:url('${selectedDeck.image}')"></div>
+        <div class="flip-card-face flip-card-front">
+          <span class="pos-tag">${item.position.name}</span>
+          <div class="card-face-title-wrap">
+            <h3 style="margin:12px 0 4px;">${item.card.name_zh}</h3>
+            <p style="margin:0;font-size:0.85rem;color:#a99ec9;">${item.card.name_en}</p>
+          </div>
+          <p class="${orientationClass}" style="margin:10px 0 0;">${orientationText}</p>
+        </div>
+      </div>
     `;
-    displayDiv.appendChild(div);
+    cardWrap.addEventListener("click", () => cardWrap.classList.toggle("is-flipped"));
+    displayDiv.appendChild(cardWrap);
+    return { cardWrap, idx };
+  });
+
+  flipElements.forEach(({ cardWrap, idx }) => {
+    setTimeout(() => cardWrap.classList.add("is-flipped"), 260 + idx * 320);
   });
 
   const cardsDetailText = pickedCards.map((item, idx) => {
@@ -416,11 +458,12 @@ async function revealAndInterpret() {
   }).join("\n");
 
   const systemPrompt = selectedReader.systemPrompt;
-
   const userPrompt = `占卜問題：「${userQuestion}」
 使用牌陣：${selectedSpread.name}
 抽牌結果：
 ${cardsDetailText}`;
+
+  document.getElementById("aiReadingResult").textContent = "正在為您連結牌義與問題，請稍候...";
 
   try {
     const readingText = await callGemini(systemPrompt, userPrompt);
