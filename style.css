@@ -86,7 +86,7 @@ body {
 }
 
 .option-grid--compact {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
   margin-bottom: 16px;
 }
 
@@ -122,6 +122,13 @@ body {
   color: var(--muted);
   font-size: 0.85rem;
   margin: 4px 0 0;
+}
+
+.spread-desc {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 .reader-preview {
@@ -166,6 +173,156 @@ textarea {
   resize: vertical;
 }
 
+.question-preview {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.ritual-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.pick-status {
+  color: #e9d5ff;
+  font-size: 0.9rem;
+}
+
+.ritual-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 168px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: rgba(12, 9, 24, 0.55);
+  border: 1px dashed rgba(196, 181, 253, 0.22);
+  overflow: hidden;
+}
+
+.deck-stack {
+  position: relative;
+  width: 96px;
+  height: 140px;
+}
+
+.stack-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background-size: cover;
+  background-position: center;
+  background-color: #211842;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.stack-left {
+  transform: translate(-3px, 2px) rotate(-2deg);
+}
+
+.stack-center {
+  transform: translate(0, 0);
+  z-index: 2;
+}
+
+.stack-right {
+  transform: translate(3px, -2px) rotate(2deg);
+}
+
+.deck-stack.is-shuffling .stack-left {
+  animation: shuffleLeft 0.55s ease-in-out 2;
+}
+
+.deck-stack.is-shuffling .stack-right {
+  animation: shuffleRight 0.55s ease-in-out 2;
+}
+
+.deck-stack.is-shuffling .stack-center {
+  animation: shuffleCenter 0.55s ease-in-out 2;
+}
+
+.deck-stack.is-cutting .stack-left {
+  transform: translate(-64px, -6px) rotate(-9deg);
+}
+
+.deck-stack.is-cutting .stack-right {
+  transform: translate(64px, -6px) rotate(9deg);
+}
+
+.deck-stack.is-merging .stack-left,
+.deck-stack.is-merging .stack-right,
+.deck-stack.is-merging .stack-center {
+  transform: translate(0, 0) rotate(0deg);
+  box-shadow: 0 0 0 1px rgba(196, 181, 253, 0.45);
+}
+
+@keyframes shuffleLeft {
+  0%, 100% { transform: translate(-3px, 2px) rotate(-2deg); }
+  50% { transform: translate(-44px, -8px) rotate(-10deg); }
+}
+
+@keyframes shuffleRight {
+  0%, 100% { transform: translate(3px, -2px) rotate(2deg); }
+  50% { transform: translate(44px, -8px) rotate(10deg); }
+}
+
+@keyframes shuffleCenter {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(0, -10px) scale(1.03); }
+}
+
+.fan-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pick-card {
+  position: relative;
+  aspect-ratio: 59 / 86;
+  border-radius: 7px;
+  border: 1px solid rgba(196, 181, 253, 0.3);
+  background-size: cover;
+  background-position: center;
+  background-color: #211842;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.pick-card:hover:not(.is-picked) {
+  transform: translateY(-6px);
+  border-color: var(--accent-hover);
+}
+
+.pick-card.is-picked {
+  transform: translateY(-8px);
+  border-color: #c4b5fd;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pick-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -204,6 +361,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  min-height: 24px;
 }
 
 .pos-tag {
@@ -317,11 +475,4 @@ textarea {
   white-space: pre-wrap;
   line-height: 1.8;
   color: var(--text);
-}
-
-.spread-desc {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.45;
 }
