@@ -1,4 +1,4 @@
-const WORKER_ENDPOINT = "tarot-api.game59667.workers.dev";
+const WORKER_ENDPOINT = "https://tarot-api.game59667.workers.dev";
 
 let selectedReader = null;
 let selectedDeck = null;
