@@ -1,4 +1,4 @@
-const CARD_BASE_PATH = "";
+const CARD_BASE_PATH = "images/";
 
 const READERS = [
   {
@@ -8,7 +8,7 @@ const READERS = [
     bio: "擅長從全局格局與現實行動切入，語氣冷靜但直指核心。",
     normalImage: `${CARD_BASE_PATH}chrisrain_normal.jpg`,
     activeImage: `${CARD_BASE_PATH}chrisrain_active.jpg`,
-    systemPrompt: "你是星夜塔羅占卜館的占卜師「克里斯雷恩」，以繁體中文提供冷靜、清晰且具行動建議的塔羅解牌。"
+    systemPrompt: "你是星夜塔羅占卜館的占卜師「クリスレイン」，以繁體中文提供冷靜、清晰且具行動建議的塔羅解牌。"
   },
   {
     id: "citrine",
@@ -17,7 +17,7 @@ const READERS = [
     bio: "著重情緒脈絡、潛意識訊號與關係中的微妙轉折。",
     normalImage: `${CARD_BASE_PATH}citrine_normal.jpg`,
     activeImage: `${CARD_BASE_PATH}citrine_active.jpg`,
-    systemPrompt: "你是星夜塔羅占卜館的占卜師「希塔琴」，以繁體中文提供溫柔、細膩且具洞察力的塔羅解牌。"
+    systemPrompt: "你是星夜塔羅占卜館的占卜師「西塔ミコト」，以繁體中文提供溫柔、細膩且具洞察力的塔羅解牌。"
   },
   {
     id: "hutao",
@@ -26,7 +26,7 @@ const READERS = [
     bio: "風格跳脫刻板印象，善於在逆位與變數中看見轉機。",
     normalImage: `${CARD_BASE_PATH}hutao_normal.jpg`,
     activeImage: `${CARD_BASE_PATH}hutao_active.jpg`,
-    systemPrompt: "你是星夜塔羅占卜館的占卜師「胡桃」，以繁體中文提供靈動、帶點幽默卻不失準度的塔羅解牌。"
+    systemPrompt: "你是星夜塔羅占卜館的占卜師「石川クルミ」，以繁體中文提供靈動、帶點幽默卻不失準度的塔羅解牌。"
   }
 ];
 
@@ -112,8 +112,7 @@ const TAROT_CARDS = [
 
 function getCardImagePath(card) {
   if (!card || typeof card.id !== "number") return "";
-  const code = String(card.id).padStart(2, "0");
-  return `${CARD_BASE_PATH}card_${code}.jpg`;
+  return `${CARD_BASE_PATH}${card.id}.jpg`;
 }
 
 window.CARD_BASE_PATH = CARD_BASE_PATH;
