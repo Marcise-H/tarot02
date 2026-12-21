@@ -11,21 +11,21 @@ const READERS = [
     systemPrompt: "你是星夜塔羅占卜館的占卜師「クリスレイン」，以繁體中文提供冷靜、清晰且具行動建議的塔羅解牌。"
   },
   {
-    id: "citrine",
+    id: "sitaqin",
     name: "西塔ミコト",
     title: "夢中光影",
     bio: "著重情緒脈絡、潛意識訊號與關係中的微妙轉折。",
-    normalImage: `${CARD_BASE_PATH}citrine_normal.jpg`,
-    activeImage: `${CARD_BASE_PATH}citrine_active.jpg`,
+    normalImage: `${CARD_BASE_PATH}sitaqin_normal.jpg`,
+    activeImage: `${CARD_BASE_PATH}sitaqin_active.jpg`,
     systemPrompt: "你是星夜塔羅占卜館的占卜師「西塔ミコト」，以繁體中文提供溫柔、細膩且具洞察力的塔羅解牌。"
   },
   {
-    id: "hutao",
+    id: "kurumi",
     name: "石川クルミ",
     title: "逆命轉生",
     bio: "風格跳脫刻板印象，善於在逆位與變數中看見轉機。",
-    normalImage: `${CARD_BASE_PATH}hutao_normal.jpg`,
-    activeImage: `${CARD_BASE_PATH}hutao_active.jpg`,
+    normalImage: `${CARD_BASE_PATH}kurumi_normal.jpg`,
+    activeImage: `${CARD_BASE_PATH}kurumi_active.jpg`,
     systemPrompt: "你是星夜塔羅占卜館的占卜師「石川クルミ」，以繁體中文提供靈動、帶點幽默卻不失準度的塔羅解牌。"
   }
 ];
@@ -111,8 +111,17 @@ const TAROT_CARDS = [
 ];
 
 function getCardImagePath(card) {
-  if (!card || typeof card.id !== "number") return "";
-  return `${CARD_BASE_PATH}${card.id}.jpg`;
+  if (!card) return "";
+  if (typeof card.image === "string" && card.image.trim()) {
+    return card.image.trim();
+  }
+  if (typeof card.id === "number" && card.id >= 0 && card.id <= 21) {
+    return `${CARD_BASE_PATH}${card.id}.jpg`;
+  }
+  if (card.name_zh) {
+    return `${CARD_BASE_PATH}${card.name_zh}.jpg`;
+  }
+  return "";
 }
 
 window.CARD_BASE_PATH = CARD_BASE_PATH;
