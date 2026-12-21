@@ -4,7 +4,9 @@ let selectedReader = null;
 let selectedDeck = null;
 let selectedSpread = null;
 let userQuestion = "";
+let deckPool = [];
 let pickedCards = [];
+let isAnimatingRitual = false;
 
 const DECK_MASK_MAP = {
   "theme-starry": "linear-gradient(180deg, rgba(30, 58, 138, 0.12), rgba(10, 16, 36, 0.48))",
@@ -30,6 +32,21 @@ function getFallbackImage() {
   if (selectedDeck?.image) return withVersion(selectedDeck.image);
   const firstDeck = Array.isArray(window.DECKS) && window.DECKS[0]?.image;
   return withVersion(firstDeck || `${getBasePath()}deck_starry.jpg`);
+}
+
+function getTarotCards() {
+  return Array.isArray(window.TAROT_CARDS)
+    ? window.TAROT_CARDS
+    : (typeof TAROT_CARDS !== "undefined" && Array.isArray(TAROT_CARDS) ? TAROT_CARDS : []);
+}
+
+function shuffleArray(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 function switchStep(fromId, toId) {
@@ -192,11 +209,75 @@ function renderSpreads() {
   });
 }
 
-function drawCards() {
-  const cardsPool = Array.isArray(window.TAROT_CARDS)
-    ? window.TAROT_CARDS
-    : (typeof TAROT_CARDS !== "undefined" && Array.isArray(TAROT_CARDS) ? TAROT_CARDS : []);
+function updateDeckStackArtwork() {
+  const backUrl = getFallbackImage();
+  document.querySelectorAll("#deckStack .stack-card").forEach((el) => {
+    el.style.backgroundImage = `url('${backUrl}')`;
+  });
+}
 
+function updatePickStatus() {
+  const need = selectedSpread?.positions?.length || 0;
+  const done = pickedCards.length;
+  const statusEl = document.getElementById("pickStatus");
+  const revealBtn = document.getElementById("revealBtn");
+  if (statusEl) {
+    statusEl.textContent = done >= need
+      ? `已選滿 ${done} / ${need} 張，請按「翻牌並解讀」`
+      : `已選 ${done} / ${need} 張，請從下方牌背點選`;
+  }
+  if (revealBtn) revealBtn.disabled = done < need;
+
+  const summary = document.getElementById("pickedSummary");
+  if (summary) {
+    summary.innerHTML = pickedCards
+      .map((item, idx) => `<span class="pos-tag">${idx + 1}. ${item.position.name}（已選）</span>`)
+      .join("");
+  }
+}
+
+function renderFanBoard() {
+  const board = document.getElementById("fanBoard");
+  if (!board) return;
+  board.innerHTML = "";
+  const backUrl = getFallbackImage();
+  const need = selectedSpread?.positions?.length || 0;
+
+  deckPool.forEach((card, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pick-card";
+    btn.style.backgroundImage = `url('${backUrl}')`;
+    btn.setAttribute("aria-label", `第 ${idx + 1} 張牌背`);
+
+    btn.addEventListener("click", () => {
+      if (isAnimatingRitual) return;
+      if (btn.classList.contains("is-picked")) return;
+      if (pickedCards.length >= need) return;
+
+      const position = selectedSpread.positions[pickedCards.length];
+      pickedCards.push({
+        position,
+        card: {
+          ...card,
+          isReversed: Math.random() < 0.35
+        }
+      });
+
+      btn.classList.add("is-picked");
+      const badge = document.createElement("span");
+      badge.className = "pick-badge";
+      badge.textContent = String(pickedCards.length);
+      btn.appendChild(badge);
+      updatePickStatus();
+    });
+
+    board.appendChild(btn);
+  });
+}
+
+function enterRitualStep() {
+  const cardsPool = getTarotCards();
   if (!selectedSpread || !Array.isArray(selectedSpread.positions) || !selectedSpread.positions.length) {
     alert("請先選擇牌陣。");
     return;
@@ -209,34 +290,60 @@ function drawCards() {
   const inputEl = document.getElementById("questionInput");
   userQuestion = (inputEl?.value || "").trim() || "請為我指引當下最重要的課題";
 
-  const pool = [...cardsPool];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-
-  pickedCards = selectedSpread.positions.map((position, idx) => {
-    const base = pool[idx % pool.length];
-    return {
-      position,
-      card: {
-        ...base,
-        isReversed: Math.random() < 0.35
-      }
-    };
-  });
-
   const qPreview = document.getElementById("questionPreview");
   if (qPreview) qPreview.textContent = `問題：${userQuestion}`;
 
-  const summary = document.getElementById("pickedSummary");
-  if (summary) {
-    summary.innerHTML = pickedCards
-      .map((item) => `<span class="pos-tag">${item.position.name}：${item.card.name_zh}</span>`)
-      .join("");
-  }
-
+  deckPool = shuffleArray(cardsPool);
+  pickedCards = [];
+  updateDeckStackArtwork();
+  renderFanBoard();
+  updatePickStatus();
   switchStep("step3", "step4");
+}
+
+function handleShuffle() {
+  if (isAnimatingRitual) return;
+  const cardsPool = getTarotCards();
+  if (!cardsPool.length) return;
+
+  isAnimatingRitual = true;
+  const stack = document.getElementById("deckStack");
+  stack?.classList.remove("is-cutting", "is-merging");
+  stack?.classList.add("is-shuffling");
+
+  setTimeout(() => {
+    stack?.classList.remove("is-shuffling");
+    deckPool = shuffleArray(cardsPool);
+    pickedCards = [];
+    renderFanBoard();
+    updatePickStatus();
+    isAnimatingRitual = false;
+  }, 1100);
+}
+
+function handleCut() {
+  if (isAnimatingRitual) return;
+  if (!deckPool.length) deckPool = shuffleArray(getTarotCards());
+
+  isAnimatingRitual = true;
+  const stack = document.getElementById("deckStack");
+  stack?.classList.remove("is-shuffling", "is-merging");
+  stack?.classList.add("is-cutting");
+
+  setTimeout(() => {
+    const cutPoint = Math.max(1, Math.min(deckPool.length - 1, Math.floor(deckPool.length * (0.3 + Math.random() * 0.4))));
+    deckPool = [...deckPool.slice(cutPoint), ...deckPool.slice(0, cutPoint)];
+    pickedCards = [];
+    stack?.classList.remove("is-cutting");
+    stack?.classList.add("is-merging");
+    renderFanBoard();
+    updatePickStatus();
+
+    setTimeout(() => {
+      stack?.classList.remove("is-merging");
+      isAnimatingRitual = false;
+    }, 380);
+  }, 460);
 }
 
 async function callGemini(systemPrompt, userPrompt) {
@@ -277,8 +384,9 @@ async function revealAndInterpret() {
     alert("請先選擇占卜師。");
     return;
   }
-  if (!pickedCards.length) {
-    alert("請先完成抽牌。");
+  const need = selectedSpread?.positions?.length || 0;
+  if (pickedCards.length < need) {
+    alert(`請先選滿 ${need} 張牌。`);
     return;
   }
 
@@ -358,15 +466,19 @@ function resetApp() {
   selectedDeck = null;
   selectedSpread = spreads[0] || null;
   userQuestion = "";
+  deckPool = [];
   pickedCards = [];
+  isAnimatingRitual = false;
 
   const qInput = document.getElementById("questionInput");
   if (qInput) qInput.value = "";
 
   const btn2 = document.getElementById("toStep2Btn");
   const btn3 = document.getElementById("toStep3Btn");
+  const revealBtn = document.getElementById("revealBtn");
   if (btn2) btn2.disabled = true;
   if (btn3) btn3.disabled = true;
+  if (revealBtn) revealBtn.disabled = true;
 
   const nameEl = document.getElementById("readerName");
   const titleEl = document.getElementById("readerTitle");
@@ -393,7 +505,9 @@ function initApp() {
   document.getElementById("backToStep1Btn")?.addEventListener("click", () => switchStep("step2", "step1"));
   document.getElementById("toStep3Btn")?.addEventListener("click", () => switchStep("step2", "step3"));
   document.getElementById("backToStep2Btn")?.addEventListener("click", () => switchStep("step3", "step2"));
-  document.getElementById("drawCardsBtn")?.addEventListener("click", drawCards);
+  document.getElementById("drawCardsBtn")?.addEventListener("click", enterRitualStep);
+  document.getElementById("shuffleBtn")?.addEventListener("click", handleShuffle);
+  document.getElementById("cutBtn")?.addEventListener("click", handleCut);
   document.getElementById("backToStep3Btn")?.addEventListener("click", () => switchStep("step4", "step3"));
   document.getElementById("revealBtn")?.addEventListener("click", revealAndInterpret);
   document.getElementById("resetBtn")?.addEventListener("click", resetApp);
