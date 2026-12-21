@@ -88,7 +88,6 @@ const TAROT_DECKS = [
 
 // 完整 78 張塔羅牌資料庫（22 張大阿爾克那 + 56 張小阿爾克那）
 const TAROT_CARDS = [
-  // === 大阿爾克那 Major Arcana (0-21) ===
   { id: 0, name_zh: "愚者", name_en: "The Fool", arcana: "major", suit: null, upright: "新的開始、無畏冒險、純真、順從直覺、無限可能", reversed: "魯莽衝動、缺乏計畫、逃避責任、盲目樂觀" },
   { id: 1, name_zh: "魔術師", name_en: "The Magician", arcana: "major", suit: null, upright: "資源充足、創造力、主動掌控、溝通順暢、顯化目標", reversed: "能力受阻、欺瞞操弄、缺乏自信、計畫停滯" },
   { id: 2, name_zh: "女祭司", name_en: "The High Priestess", arcana: "major", suit: null, upright: "直覺敏銳、內在智慧、靜觀其變、神祕洞察、保持冷靜", reversed: "忽略直覺、情緒壓抑、表面膚淺、秘密曝光" },
@@ -111,8 +110,6 @@ const TAROT_CARDS = [
   { id: 19, name_zh: "太陽", name_en: "The Sun", arcana: "major", suit: null, upright: "成功喜悅、光明正向、清晰明朗、充滿活力、獲得認可", reversed: "短暫受挫、過度樂觀、缺乏熱情、延遲成功" },
   { id: 20, name_zh: "審判", name_en: "Judgement", arcana: "major", suit: null, upright: "覺醒重生、重要召喚、自我檢視、寬恕過去、做出決斷", reversed: "自我批評、逃避決定、沉溺悔恨、錯失良機" },
   { id: 21, name_zh: "世界", name_en: "The World", arcana: "major", suit: null, upright: "圓滿完成、成就達成、整合統一、新階段展開、環遊世界", reversed: "尚未完成、缺乏收尾、停滯延遲、錯失圓滿" },
-
-  // === 權杖 Wands (22-35) — 行動、熱情、事業 ===
   { id: 22, name_zh: "權杖王牌", name_en: "Ace of Wands", arcana: "minor", suit: "wands", upright: "新靈感、熱情啟動、創造機會、行動開端、滿滿幹勁", reversed: "延遲啟動、缺乏動力、錯失機會、方向不明" },
   { id: 23, name_zh: "權杖二", name_en: "Two of Wands", arcana: "minor", suit: "wands", upright: "長遠規劃、展望未來、權衡選擇、跨出舒適圈、掌握主導", reversed: "害怕未知、計畫不周、缺乏行動、原地踏步" },
   { id: 24, name_zh: "權杖三", name_en: "Three of Wands", arcana: "minor", suit: "wands", upright: "穩定擴展、等待成果、遠見布局、團隊合作、海外發展", reversed: "進度延誤、預期落空、眼界受限、合作受阻" },
@@ -127,8 +124,6 @@ const TAROT_CARDS = [
   { id: 33, name_zh: "權杖騎士", name_en: "Knight of Wands", arcana: "minor", suit: "wands", upright: "行動派、熱情奔放、冒險精神、說做就做、充滿魅力", reversed: "急躁魯莽、缺乏耐心、半途而廢、情緒起伏" },
   { id: 34, name_zh: "權杖皇后", name_en: "Queen of Wands", arcana: "minor", suit: "wands", upright: "自信耀眼、熱情獨立、樂觀鼓舞、社交魅力、果斷行動", reversed: "嫉妒焦慮、強勢專橫、缺乏安全感、精力耗竭" },
   { id: 35, name_zh: "權杖國王", name_en: "King of Wands", arcana: "minor", suit: "wands", upright: "遠見領導、創業精神、大器果敢、掌控全局、鼓舞他人", reversed: "獨斷專行、急功近利、缺乏同理、期望過高" },
-
-  // === 聖杯 Cups (36-49) — 情感、人際、直覺 ===
   { id: 36, name_zh: "聖杯王牌", name_en: "Ace of Cups", arcana: "minor", suit: "cups", upright: "新戀情、情感流動、內心豐沛、同理關懷、直覺開啟", reversed: "情感壓抑、愛意受阻、空虛冷漠、過度情緒化" },
   { id: 37, name_zh: "聖杯二", name_en: "Two of Cups", arcana: "minor", suit: "cups", upright: "兩情相悅、平等合作、彼此吸引、心靈共鳴、和解修好", reversed: "關係失衡、溝通中斷、信任破裂、誤會爭執" },
   { id: 38, name_zh: "聖杯三", name_en: "Three of Cups", arcana: "minor", suit: "cups", upright: "友誼聚會、共同慶祝、團體和諧、喜悅分享、情感支持", reversed: "過度放縱、流言蜚語、疏離孤立、三角關係" },
@@ -143,8 +138,6 @@ const TAROT_CARDS = [
   { id: 47, name_zh: "聖杯騎士", name_en: "Knight of Cups", arcana: "minor", suit: "cups", upright: "浪漫追求、真誠表達、溫柔體貼、藝術氣息、順從心意", reversed: "情緒化、不切實際、逃避承諾、過度理想" },
   { id: 48, name_zh: "聖杯皇后", name_en: "Queen of Cups", arcana: "minor", suit: "cups", upright: "溫柔同理、直覺強大、傾聽撫慰、情感成熟、慈悲包容", reversed: "情緒過度吸收、缺乏界線、容易受傷、內心不安" },
   { id: 49, name_zh: "聖杯國王", name_en: "King of Cups", arcana: "minor", suit: "cups", upright: "情緒穩定、成熟寬厚、冷靜包容、智慧引導、外交手腕", reversed: "情緒壓抑、冷漠疏離、情感操弄、內心動盪" },
-
-  // === 寶劍 Swords (50-63) — 思考、溝通、衝突 ===
   { id: 50, name_zh: "寶劍王牌", name_en: "Ace of Swords", arcana: "minor", suit: "swords", upright: "思緒清晰、真相大白、理性突破、果斷決定、新觀點", reversed: "思維混亂、誤解曲解、溝通受阻、決策錯誤" },
   { id: 51, name_zh: "寶劍二", name_en: "Two of Swords", arcana: "minor", suit: "swords", upright: "陷入兩難、逃避抉擇、平衡僵局、壓抑情緒、需要客觀", reversed: "做出決定、面對現實、資訊浮現、打破僵局" },
   { id: 52, name_zh: "寶劍三", name_en: "Three of Swords", arcana: "minor", suit: "swords", upright: "心碎痛苦、殘酷真相、情感傷害、失落分離、釋放悲傷", reversed: "開始療癒、走出傷痛、自我安慰、壓抑痛苦" },
@@ -159,8 +152,6 @@ const TAROT_CARDS = [
   { id: 61, name_zh: "寶劍騎士", name_en: "Knight of Swords", arcana: "minor", suit: "swords", upright: "雷厲風行、果斷直率、邏輯犀利、目標明確、快速解決", reversed: "衝動魯莽、咄咄逼人、缺乏同理、忽略細節" },
   { id: 62, name_zh: "寶劍皇后", name_en: "Queen of Swords", arcana: "minor", suit: "swords", upright: "獨立理性、界線清晰、客觀公正、直言真相、洞察力強", reversed: "冷酷刻薄、過度防備、固執挑剔、情感壓抑" },
   { id: 63, name_zh: "寶劍國王", name_en: "King of Swords", arcana: "minor", suit: "swords", upright: "高度邏輯、權威專業、公正決策、冷靜客觀、策略大師", reversed: "冷血嚴苛、操控壓制、固執己見、濫用權力" },
-
-  // === 錢幣 Pentacles (64-77) — 財富、工作、現實 ===
   { id: 64, name_zh: "錢幣王牌", name_en: "Ace of Pentacles", arcana: "minor", suit: "pentacles", upright: "財務新機會、實質成果、穩定根基、豐盛開端、健康提升", reversed: "錯失良機、財務不穩、缺乏規劃、回報延遲" },
   { id: 65, name_zh: "錢幣二", name_en: "Two of Pentacles", arcana: "minor", suit: "pentacles", upright: "靈活平衡、多工處理、財務調度、適應變化、輕鬆應對", reversed: "手忙腳亂、入不敷出、失衡超載、優先順序混亂" },
   { id: 66, name_zh: "錢幣三", name_en: "Three of Pentacles", arcana: "minor", suit: "pentacles", upright: "團隊合作、專業認可、精益求精、穩健建設、分工明確", reversed: "合作不順、缺乏溝通、品質下滑、各自為政" },
@@ -184,9 +175,7 @@ const TAROT_SPREADS = [
     name: "單張指引牌陣",
     cardCount: 1,
     description: "針對單一核心問題提供最直接的當下指引或能量提示，適合每日運勢或快速聚焦。",
-    positions: [
-      { index: 0, name: "核心指引", meaning: "針對此問題最直接的關鍵訊息與建議" }
-    ]
+    positions: [{ index: 0, name: "核心指引", meaning: "針對此問題最直接的關鍵訊息與建議" }]
   },
   {
     id: "three_card_time",
