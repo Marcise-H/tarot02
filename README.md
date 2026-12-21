@@ -1,6 +1,6 @@
-# 🔮 AI 塔羅占卜原型（MVP）
+# 🔮 AI 塔羅占卜（MVP）
 
-以純前端（HTML / CSS / JavaScript）打造的互動式 AI 塔羅占卜原型，支援多位雙姿態占卜師切換、多風格塔羅牌組、洗牌切牌儀式動畫、3D 翻牌與 Cloudflare Worker 安全代理呼叫 Gemini API。
+以純前端（HTML / CSS / JavaScript）打造的互動式 AI 塔羅占卜，支援多位雙姿態占卜師切換、多風格塔羅牌組、洗牌切牌儀式動畫、3D 翻牌與 Cloudflare Worker 安全代理呼叫 Gemini API。
 
 ## ✨ 核心功能
 
