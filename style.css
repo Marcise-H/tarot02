@@ -20,8 +20,19 @@ body {
 
 .app-shell { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #e9d5ff;
+  background: rgba(124, 92, 255, 0.18);
+  border: 1px solid rgba(196, 181, 253, 0.35);
+}
 .topbar h1 { margin: 0; font-size: 1.75rem; }
-.subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
 
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
 @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
@@ -100,7 +111,7 @@ textarea {
   background-size: cover;
   background-position: center;
   background-color: #211842;
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .stack-left { transform: translate(-4px, 2px) rotate(-2.5deg); }
 .stack-center { transform: translate(0, 0); z-index: 2; }
@@ -109,6 +120,9 @@ textarea {
 .deck-stack.is-shuffling .stack-left { animation: riffleLeft 0.55s ease-in-out 2; }
 .deck-stack.is-shuffling .stack-right { animation: riffleRight 0.55s ease-in-out 2; }
 .deck-stack.is-shuffling .stack-center { animation: riffleCenter 0.55s ease-in-out 2; }
+
+.deck-stack.is-cutting .stack-left { transform: translate(-66px, -6px) rotate(-10deg); }
+.deck-stack.is-cutting .stack-right { transform: translate(66px, -6px) rotate(10deg); }
 
 .deck-stack.is-merging .stack-left,
 .deck-stack.is-merging .stack-right,
@@ -130,13 +144,7 @@ textarea {
   50% { transform: translate(0, -12px) scale(1.03); }
 }
 
-.cut-piles {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-
+.cut-piles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .cut-pile {
   display: flex;
   flex-direction: column;
@@ -149,7 +157,6 @@ textarea {
   font-size: 0.78rem;
   color: #ede9fe;
 }
-
 .cut-pile-thumb {
   width: 44px;
   aspect-ratio: 59 / 86;
@@ -159,14 +166,7 @@ textarea {
   border: 1px solid rgba(196, 181, 253, 0.35);
 }
 
-.fan-board {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-bottom: 16px;
-  transition: opacity 0.25s ease;
-}
+.fan-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 16px; transition: opacity 0.25s ease; }
 .fan-board.is-locked { opacity: 0.35; pointer-events: none; }
 
 .pick-card {
