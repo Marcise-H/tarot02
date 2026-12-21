@@ -28,6 +28,10 @@ function withVersion(url) {
   return `${encoded}${sep}v=${encodeURIComponent(ver)}`;
 }
 
+function escapeCssUrl(url) {
+  return String(url || "").replace(/'/g, "%27");
+}
+
 function getFallbackImage() {
   if (selectedDeck?.image) return withVersion(selectedDeck.image);
   const firstDeck = Array.isArray(window.DECKS) && window.DECKS[0]?.image;
@@ -210,7 +214,7 @@ function renderSpreads() {
 }
 
 function updateDeckStackArtwork() {
-  const backUrl = getFallbackImage();
+  const backUrl = escapeCssUrl(getFallbackImage());
   document.querySelectorAll("#deckStack .stack-card").forEach((el) => {
     el.style.backgroundImage = `url('${backUrl}')`;
   });
@@ -240,7 +244,7 @@ function renderFanBoard() {
   const board = document.getElementById("fanBoard");
   if (!board) return;
   board.innerHTML = "";
-  const backUrl = getFallbackImage();
+  const backUrl = escapeCssUrl(getFallbackImage());
   const need = selectedSpread?.positions?.length || 0;
 
   deckPool.forEach((card, idx) => {
@@ -399,6 +403,7 @@ async function revealAndInterpret() {
 
   const activeMask = DECK_MASK_MAP[selectedDeck?.themeClass] || DECK_MASK_MAP["theme-starry"];
   const deckBackUrl = getFallbackImage();
+  const safeBackUrl = escapeCssUrl(deckBackUrl);
 
   const flipElements = pickedCards.map((item, idx) => {
     const isRev = Boolean(item.card.isReversed);
@@ -410,7 +415,7 @@ async function revealAndInterpret() {
     cardWrap.className = `flip-card ${isRev ? "is-reversed" : ""}`;
     cardWrap.innerHTML = `
       <div class="flip-card-inner">
-        <div class="flip-card-face flip-card-back" style="background-image:url('${deckBackUrl}')"></div>
+        <div class="flip-card-face flip-card-back" style="background-image:url('${safeBackUrl}')"></div>
         <div class="flip-card-face flip-card-front">
           <div class="card-artwork-wrap ${isRev ? "is-reversed" : ""}" style="--deck-mask:${activeMask};">
             <img src="${artworkSrc}" alt="${item.card.name_zh}" class="card-artwork" />
