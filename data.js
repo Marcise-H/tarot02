@@ -32,30 +32,10 @@ const READERS = [
 ];
 
 const DECKS = [
-  {
-    id: "starry",
-    name: "星夜秘儀",
-    themeClass: "theme-starry",
-    image: `${CARD_BASE_PATH}deck_starry.jpg`
-  },
-  {
-    id: "gothic",
-    name: "哥德薔薇",
-    themeClass: "theme-gothic",
-    image: `${CARD_BASE_PATH}deck_gothic.jpg`
-  },
-  {
-    id: "sakura",
-    name: "櫻迴物語",
-    themeClass: "theme-sakura",
-    image: `${CARD_BASE_PATH}deck_sakura.jpg`
-  },
-  {
-    id: "bubbles",
-    name: "深海氣泡",
-    themeClass: "theme-bubbles",
-    image: `${CARD_BASE_PATH}deck_bubbles.jpg`
-  }
+  { id: "starry", name: "星夜秘儀", themeClass: "theme-starry", image: `${CARD_BASE_PATH}deck_starry.jpg` },
+  { id: "gothic", name: "哥德薔薇", themeClass: "theme-gothic", image: `${CARD_BASE_PATH}deck_gothic.jpg` },
+  { id: "sakura", name: "櫻迴物語", themeClass: "theme-sakura", image: `${CARD_BASE_PATH}deck_sakura.jpg` },
+  { id: "bubbles", name: "深海氣泡", themeClass: "theme-bubbles", image: `${CARD_BASE_PATH}deck_bubbles.jpg` }
 ];
 
 const SPREADS = [
@@ -63,14 +43,16 @@ const SPREADS = [
     id: "single",
     name: "單張指引",
     description: "適合每日運勢或需要快速抓住核心答案的提問。",
-    positions: [
-      { name: "核心指引", meaning: "當下最需要看見的訊息" }
-    ]
+    pros: "快速、聚焦單一核心訊息",
+    cons: "資訊較精簡，難以展開因果脈絡",
+    positions: [{ name: "核心指引", meaning: "當下最需要看見的訊息" }]
   },
   {
     id: "time3",
     name: "過去・現在・未來",
     description: "梳理事件的時間軸，看清從起因到未來走向的脈絡。",
+    pros: "脈絡清晰、適合觀察趨勢變化",
+    cons: "較少直接提供具體阻礙細節",
     positions: [
       { name: "過去", meaning: "形塑現況的背景與起因" },
       { name: "現在", meaning: "目前的處境與能量狀態" },
@@ -81,6 +63,8 @@ const SPREADS = [
     id: "choice3",
     name: "現況・阻礙・建議",
     description: "卡關時最實用的三張牌陣，直接定位問題與解法。",
+    pros: "實務導向、能立刻找出突破點",
+    cons: "較不適合純粹探索長期趨勢",
     positions: [
       { name: "現況", meaning: "問題的核心立足點" },
       { name: "阻礙", meaning: "需要留意的盲點或阻力" },
@@ -88,19 +72,11 @@ const SPREADS = [
     ]
   },
   {
-    id: "mindBodySpirit",
-    name: "身心靈平衡",
-    description: "檢視自己當下的情緒、狀態與內在能量是否失衡。",
-    positions: [
-      { name: "身（外在狀態）", meaning: "行動力、生活作息與現實層面" },
-      { name: "心（情緒感受）", meaning: "內在的情緒壓力與渴望" },
-      { name: "靈（潛意識）", meaning: "深層直覺與精神課題" }
-    ]
-  },
-  {
     id: "twoChoices",
     name: "二選一抉擇",
     description: "在 A、B 兩個選項之間猶豫不決時，比較各自的發展。",
+    pros: "能對照兩條路徑的過程與結果",
+    cons: "僅限明確的兩個選項比較",
     positions: [
       { name: "現況核心", meaning: "你目前站在選擇口的狀態" },
       { name: "選項A過程", meaning: "選擇 A 會經歷的情況" },
@@ -113,6 +89,8 @@ const SPREADS = [
     id: "loveMirror",
     name: "關係之鏡",
     description: "專為感情或重要人際設計，看清彼此的想法與關係走向。",
+    pros: "能同時照見雙方心態與互動張力",
+    cons: "不適用於非人際類的工作技術問題",
     positions: [
       { name: "你的想法", meaning: "你對這段關係的真實感受" },
       { name: "對方想法", meaning: "對方目前對你的態度與狀態" },
@@ -125,6 +103,8 @@ const SPREADS = [
     id: "horseshoe",
     name: "馬蹄鐵七張",
     description: "全面分析複雜事件的影響力、隱藏變數與最終走向。",
+    pros: "兼顧時間、環境與隱藏因素，解析完整",
+    cons: "張數較多，需要較長的消化與對照",
     positions: [
       { name: "過去", meaning: "事件的遠因與背景" },
       { name: "現在", meaning: "當前的局面" },
@@ -136,21 +116,11 @@ const SPREADS = [
     ]
   },
   {
-    id: "careerPath",
-    name: "職涯推進",
-    description: "針對工作轉換、升遷或學業規劃，評估優勢與風險。",
-    positions: [
-      { name: "目前位置", meaning: "你當下的職場或學業狀態" },
-      { name: "個人優勢", meaning: "可以善用的能力與資源" },
-      { name: "需要補強", meaning: "目前缺乏或需注意的弱點" },
-      { name: "外部機會", meaning: "即將出現的契機或貴人" },
-      { name: "行動指引", meaning: "接下來最該優先做的事" }
-    ]
-  },
-  {
     id: "celticCross",
     name: "凱爾特十字",
     description: "最經典的十張深度牌陣，全方位剖析重大人生課題。",
+    pros: "層次最深，適合重大決策與全面盤點",
+    cons: "問題若太瑣碎反而容易失焦",
     positions: [
       { name: "核心現況", meaning: "問題最核心的能量" },
       { name: "交叉阻力", meaning: "眼前橫亙的挑戰或協助" },
@@ -162,18 +132,6 @@ const SPREADS = [
       { name: "環境影響", meaning: "周圍人與現實條件的回饋" },
       { name: "希望與恐懼", meaning: "你內心最期待也最擔心的事" },
       { name: "最終結果", meaning: "整體能量收斂後的走向" }
-    ]
-  },
-  {
-    id: "yearAhead",
-    name: "四季節奏",
-    description: "一次看清接下來一整年（春、夏、秋、冬）的重點課題。",
-    positions: [
-      { name: "核心主題", meaning: "貫穿這段時期的總體課題" },
-      { name: "第一階段", meaning: "啟動與播種期的關鍵" },
-      { name: "第二階段", meaning: "成長與行動期的變化" },
-      { name: "第三階段", meaning: "轉折與收穫期的重點" },
-      { name: "第四階段", meaning: "沉澱與總結期的提醒" }
     ]
   }
 ];
@@ -248,15 +206,9 @@ const TAROT_CARDS = [...MAJOR_ARCANA, ...buildMinorArcana()];
 
 function getCardImagePath(card) {
   if (!card) return "";
-  if (typeof card.image === "string" && card.image.trim()) {
-    return card.image.trim();
-  }
-  if (typeof card.id === "number" && card.id >= 0 && card.id <= 21) {
-    return `${CARD_BASE_PATH}${card.id}.jpg`;
-  }
-  if (card.name_zh) {
-    return `${CARD_BASE_PATH}${card.name_zh}.jpg`;
-  }
+  if (typeof card.image === "string" && card.image.trim()) return card.image.trim();
+  if (typeof card.id === "number" && card.id >= 0 && card.id <= 21) return `${CARD_BASE_PATH}${card.id}.jpg`;
+  if (card.name_zh) return `${CARD_BASE_PATH}${card.name_zh}.jpg`;
   return "";
 }
 
