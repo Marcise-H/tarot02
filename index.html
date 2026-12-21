@@ -41,6 +41,16 @@
         <div id="step3" class="step-box">
           <h2>3. 選擇牌陣與輸入問題</h2>
           <div id="spreadList" class="spread-grid"></div>
+
+          <div id="spreadDetailBox" class="spread-detail-box" aria-live="polite">
+            <div class="spread-detail-header">
+              <strong id="spreadDetailTitle">尚未選擇牌陣</strong>
+              <span id="spreadDetailMeta" class="pos-tag"></span>
+            </div>
+            <p id="spreadDetailDesc" class="spread-detail-desc"></p>
+            <div id="spreadPositionsList" class="spread-positions-list"></div>
+          </div>
+
           <label class="field-label" for="questionInput">想詢問的問題</label>
           <textarea
             id="questionInput"
