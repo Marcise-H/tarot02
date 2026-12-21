@@ -3,92 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 塔羅占卜原型 (MVP)</title>
+  <title>星夜塔羅占卜館</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>🔮 AI 塔羅占卜原型測試</h1>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>星夜塔羅占卜館</h1>
+        <p class="subtitle">圖文分離翻牌系統 · 逆位僅旋轉插圖</p>
+      </div>
+      <button id="resetBtn" class="btn-secondary" type="button">重新開始</button>
     </header>
 
-    <!-- 步驟 0：選擇占卜師與牌組 -->
-    <section id="step-reader" class="card-box active">
-      <h2 class="section-title">步驟 0：選擇你的占卜師與牌組</h2>
-
-      <div class="selection-section">
-        <h3 class="subsection-title">1. 選擇占卜師</h3>
-        <div id="reader-list" class="reader-grid"></div>
-      </div>
-
-      <div class="selection-section" style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;">
-        <h3 class="subsection-title">2. 選擇塔羅牌組風格</h3>
-        <div id="deck-list" class="deck-grid"></div>
-      </div>
-    </section>
-
-    <!-- 步驟 1：輸入問題 -->
-    <section id="step1" class="card-box active">
-      <h2>步驟 1：默念並輸入你想占卜的問題</h2>
-      <textarea id="questionInput" rows="3" placeholder="例如：我最近在考慮要不要換新工作，未來三個月的發展如何？"></textarea>
-      <button id="recommendBtn" class="btn-primary">請 AI 推薦適合的牌陣</button>
-    </section>
-
-    <!-- 步驟 2：選擇 AI 推薦牌陣 -->
-    <section id="step2" class="card-box hidden">
-      <h2>步驟 2：選擇占卜牌陣</h2>
-      <p id="aiRecommendReason" class="highlight-text"></p>
-      <div id="spreadOptions" class="grid-list"></div>
-    </section>
-
-    <!-- 步驟 3：洗牌與切牌 -->
-    <section id="step3" class="card-box hidden">
-      <h2>步驟 3：洗牌與切牌儀式</h2>
-      <p>牌組已完成隨機洗牌並賦予正逆位。請選擇切牌方式：</p>
-
-      <div id="shuffleStage" class="shuffle-stage"></div>
-
-      <div class="cut-buttons">
-        <button class="btn-secondary" onclick="replayShuffleAnimation()">再洗一次</button>
-        <button class="btn-secondary" onclick="cutDeck(0)">不切牌（直接攤牌）</button>
-        <button class="btn-secondary" onclick="cutDeck(1)">切 1 刀（分成 2 疊）</button>
-        <button class="btn-secondary" onclick="cutDeck(2)">切 2 刀（分成 3 疊）</button>
-        <button class="btn-secondary" onclick="cutDeck(3)">切 3 刀（分成 4 疊）</button>
-      </div>
-
-      <div id="reorderArea" class="reorder-area hidden">
-        <h3>請依序點擊牌疊，決定合併順序：</h3>
-        <div id="pilesContainer" class="piles-row"></div>
-        <button id="confirmMergeBtn" class="btn-primary" disabled>確認合併並攤牌</button>
-      </div>
-    </section>
-
-    <!-- 步驟 4：攤牌與抽牌 -->
-    <section id="step4" class="card-box hidden">
-      <h2>步驟 4：憑直覺抽取 <span id="neededCount">0</span> 張牌</h2>
-      <p>已選擇：<span id="pickedCount">0</span> / <span id="neededCountSub">0</span> 張</p>
-      <div id="deckSpread" class="deck-spread"></div>
-    </section>
-
-    <!-- 步驟 5：翻牌與 AI 解讀 -->
-    <section id="step5" class="card-box hidden">
-      <h2>步驟 5：牌面結果與 AI 深度解讀</h2>
-
-      <!-- 解牌舞台（雙姿態立繪顯示區） -->
-      <div id="reader-stage" class="reader-stage">
-        <div class="reader-portrait-wrap">
-          <img id="active-reader-img" src="images/chrisrain_normal.jpg" alt="占卜師立繪" class="reader-portrait" />
+    <main class="main-grid">
+      <section class="panel">
+        <!-- Step 1: 選擇占卜師 -->
+        <div id="step1" class="step-box is-active">
+          <h2>1. 選擇占卜師</h2>
+          <div id="readerList" class="card-grid"></div>
+          <div class="actions">
+            <button id="toStep2Btn" class="btn-primary" type="button" disabled>下一步：選擇牌組</button>
+          </div>
         </div>
-        <div class="reader-badge">
-          <span id="active-reader-name">Chrisrain（克里斯蕾恩）</span>
-          <small id="active-reader-title">萬化星語・人魚占卜師</small>
-        </div>
-      </div>
 
-      <div id="drawnCardsDisplay" class="drawn-cards-row"></div>
-      <div id="aiReadingResult" class="reading-box">正在為您連結牌義與問題，請稍候...</div>
-      <button onclick="location.reload()" class="btn-secondary" style="margin-top: 20px;">重新進行一次占卜</button>
-    </section>
+        <!-- Step 2: 選擇牌組 -->
+        <div id="step2" class="step-box">
+          <h2>2. 選擇牌組主題</h2>
+          <div id="deckList" class="card-grid"></div>
+          <div class="actions">
+            <button id="backToStep1Btn" class="btn-secondary" type="button">上一步</button>
+            <button id="toStep3Btn" class="btn-primary" type="button" disabled>下一步：選擇牌陣與問題</button>
+          </div>
+        </div>
+
+        <!-- Step 3: 選擇牌陣與輸入問題 -->
+        <div id="step3" class="step-box">
+          <h2>3. 選擇牌陣與輸入問題</h2>
+          <div id="spreadList" class="spread-grid"></div>
+          <label class="field-label" for="questionInput">想詢問的問題</label>
+          <textarea
+            id="questionInput"
+            rows="3"
+            placeholder="例如：接下來三個月在感情與人際互動上，我需要注意什麼？"
+          ></textarea>
+          <div class="actions">
+            <button id="backToStep2Btn" class="btn-secondary" type="button">上一步</button>
+            <button id="drawCardsBtn" class="btn-primary" type="button">洗牌並抽牌</button>
+          </div>
+        </div>
+
+        <!-- Step 4: 抽牌與翻牌前確認 -->
+        <div id="step4" class="step-box">
+          <h2>4. 抽牌完成</h2>
+          <p id="questionPreview" class="question-preview"></p>
+          <div id="pickedSummary" class="picked-summary"></div>
+          <div class="actions">
+            <button id="backToStep3Btn" class="btn-secondary" type="button">重抽／改問題</button>
+            <button id="revealBtn" class="btn-primary" type="button">翻牌並生成解牌</button>
+          </div>
+        </div>
+
+        <!-- Step 5: 翻牌展示與解牌 -->
+        <div id="step5" class="step-box">
+          <h2>5. 牌面揭示與解牌</h2>
+          <p class="hint">點擊任一張牌可切換正反面；逆位僅旋轉上方插圖，下方文字保持正向。</p>
+          <div id="drawnCardsDisplay" class="drawn-cards-grid"></div>
+          <article class="reading-card">
+            <h3>AI 解牌分析</h3>
+            <div id="aiReadingResult" class="reading-text">尚未開始解牌。</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 右側占卜師狀態欄 -->
+      <aside class="reader-aside">
+        <div class="reader-portrait-frame">
+          <img id="readerPortrait" src="images/cards/chrisrain_normal.jpg" alt="占卜師立繪" />
+        </div>
+        <h3 id="readerName">尚未選擇占卜師</h3>
+        <p id="readerTitle" class="reader-title"></p>
+        <p id="readerBio" class="reader-bio"></p>
+      </aside>
+    </main>
   </div>
 
   <script src="data.js"></script>
