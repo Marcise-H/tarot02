@@ -45,14 +45,18 @@
     <section id="step3" class="card-box hidden">
       <h2>步驟 3：洗牌與切牌儀式</h2>
       <p>牌組已完成隨機洗牌並賦予正逆位。請選擇切牌方式：</p>
+
+      <div id="shuffleStage" class="shuffle-stage"></div>
+
       <div class="cut-buttons">
+        <button class="btn-secondary" onclick="replayShuffleAnimation()">再洗一次</button>
         <button class="btn-secondary" onclick="cutDeck(0)">不切牌（直接攤牌）</button>
         <button class="btn-secondary" onclick="cutDeck(1)">切 1 刀（分成 2 疊）</button>
         <button class="btn-secondary" onclick="cutDeck(2)">切 2 刀（分成 3 疊）</button>
         <button class="btn-secondary" onclick="cutDeck(3)">切 3 刀（分成 4 疊）</button>
       </div>
 
-      <div id="reorderArea" class="hidden">
+      <div id="reorderArea" class="reorder-area hidden">
         <h3>請依序點擊牌疊，決定合併順序：</h3>
         <div id="pilesContainer" class="piles-row"></div>
         <button id="confirmMergeBtn" class="btn-primary" disabled>確認合併並攤牌</button>
