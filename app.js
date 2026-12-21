@@ -1,3 +1,5 @@
+const WORKER_ENDPOINT = "tarot-api.game59667.workers.dev";
+
 let selectedReader = null;
 let selectedDeck = null;
 let selectedSpread = null;
@@ -121,8 +123,36 @@ function drawCards() {
 }
 
 async function callGemini(systemPrompt, userPrompt) {
-  // 若你已有後端或前端 API 呼叫邏輯，可在此替換為實際請求
-  return `【${selectedReader.name} 初步解牌】\n${userPrompt}\n\n（尚未接通外部 API 金鑰，以上為牌面彙整預覽。）`;
+  const res = await fetch(WORKER_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ systemPrompt, userPrompt })
+  });
+
+  if (res.status === 429 || res.status === 402) {
+    return "今日占卜量已到上限";
+  }
+
+  const data = await res.json().catch(() => ({}));
+  const rawError = String(data.error || data.message || "").toLowerCase();
+
+  if (
+    rawError.includes("quota") ||
+    rawError.includes("rate_limit") ||
+    rawError.includes("rate limit") ||
+    rawError.includes("resource_exhausted") ||
+    rawError.includes("too many requests") ||
+    rawError.includes("tokens per day") ||
+    rawError.includes("requests per day")
+  ) {
+    return "今日占卜量已到上限";
+  }
+
+  if (!res.ok) {
+    throw new Error(data.message || `請求失敗 (${res.status})`);
+  }
+
+  return data.text || "解牌內容為空";
 }
 
 async function revealAndInterpret() {
