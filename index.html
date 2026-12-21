@@ -10,9 +10,24 @@
   <div class="container">
     <header>
       <h1>🔮 AI 塔羅占卜原型測試</h1>
-      <p class="notice">⚠️ 免費 AI 模型服務中，請勿輸入真實姓名或高度敏感隱私。</p>
     </header>
+<!-- 步驟 0：選擇占卜師 -->
+<section id="step-reader" class="step-section">
+  <h2 class="section-title">選擇你的占卜師</h2>
+  <div id="reader-list" class="reader-grid"></div>
+</section>
 
+<!-- 解牌舞台（雙姿態立繪顯示區，建議放在解牌結果上方） -->
+<div id="reader-stage" class="reader-stage">
+  <div class="reader-portrait-wrap">
+    <img id="active-reader-img" src="images/chrisrain_normal.jpg" alt="占卜師立繪" class="reader-portrait" />
+  </div>
+  <div class="reader-badge">
+    <span id="active-reader-name">Chrisrain（克里斯蕾恩）</span>
+    <small id="active-reader-title">萬化星語・人魚占卜師</small>
+  </div>
+</div>
+    
     <!-- 步驟 1：輸入問題 -->
     <section id="step1" class="card-box active">
       <h2>步驟 1：默念並輸入你想占卜的問題</h2>
