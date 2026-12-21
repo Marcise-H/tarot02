@@ -318,3 +318,10 @@ textarea {
   line-height: 1.8;
   color: var(--text);
 }
+
+.spread-desc {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
