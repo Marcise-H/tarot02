@@ -18,6 +18,7 @@
 
     <main class="workspace">
       <section class="panel-main">
+        <!-- Step 1: 選擇占卜師 -->
         <div id="step1" class="step-box is-active">
           <h2>1. 選擇占卜師</h2>
           <div id="readerList" class="option-grid"></div>
@@ -26,6 +27,7 @@
           </div>
         </div>
 
+        <!-- Step 2: 選擇牌組 -->
         <div id="step2" class="step-box">
           <h2>2. 選擇牌組</h2>
           <div id="deckList" class="option-grid"></div>
@@ -35,6 +37,7 @@
           </div>
         </div>
 
+        <!-- Step 3: 選擇牌陣與問題 -->
         <div id="step3" class="step-box">
           <h2>3. 選擇牌陣與問題</h2>
           <div id="spreadList" class="option-grid option-grid--compact"></div>
@@ -46,20 +49,40 @@
           ></textarea>
           <div class="actions">
             <button id="backToStep2Btn" type="button" class="btn btn-ghost">上一步</button>
-            <button id="drawCardsBtn" type="button" class="btn btn-primary">開始抽牌</button>
+            <button id="drawCardsBtn" type="button" class="btn btn-primary">前往洗牌與切牌</button>
           </div>
         </div>
 
+        <!-- Step 4: 洗牌、切牌與手動選牌 -->
         <div id="step4" class="step-box">
-          <h2>4. 確認牌面</h2>
+          <h2>4. 洗牌、切牌與選牌</h2>
           <p id="questionPreview" class="question-preview"></p>
+
+          <div class="ritual-controls">
+            <button id="shuffleBtn" type="button" class="btn btn-ghost">洗牌</button>
+            <button id="cutBtn" type="button" class="btn btn-ghost">切牌並合牌</button>
+            <span id="pickStatus" class="pick-status">請先洗牌或直接從下方展開的牌中點選</span>
+          </div>
+
+          <div id="ritualStage" class="ritual-stage">
+            <div id="deckStack" class="deck-stack">
+              <div class="stack-card stack-left"></div>
+              <div class="stack-card stack-center"></div>
+              <div class="stack-card stack-right"></div>
+            </div>
+          </div>
+
+          <div id="fanBoard" class="fan-board"></div>
+
           <div id="pickedSummary" class="summary-tags"></div>
+
           <div class="actions">
             <button id="backToStep3Btn" type="button" class="btn btn-ghost">重新提問</button>
-            <button id="revealBtn" type="button" class="btn btn-primary">翻牌並解讀</button>
+            <button id="revealBtn" type="button" class="btn btn-primary" disabled>翻牌並解讀</button>
           </div>
         </div>
 
+        <!-- Step 5: 翻牌與 AI 解牌 -->
         <div id="step5" class="step-box">
           <h2>5. 牌面解析</h2>
           <div id="drawnCardsDisplay" class="cards-grid"></div>
