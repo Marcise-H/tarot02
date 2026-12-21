@@ -3,6 +3,7 @@ const WORKER_URL = "https://tarot-api.game59667.workers.dev";
 
 // 狀態管理
 let selectedReader = READERS[0];
+let selectedDeck = TAROT_DECKS[0];
 let userQuestion = "";
 let selectedSpread = null;
 let currentDeck = [];
@@ -17,6 +18,14 @@ function preloadReaderImages() {
     imgNormal.src = reader.avatar;
     const imgActive = new Image();
     imgActive.src = reader.avatarActive;
+  });
+}
+
+// 預載 4 套牌背圖片
+function preloadDeckImages() {
+  TAROT_DECKS.forEach(deck => {
+    const img = new Image();
+    img.src = deck.image;
   });
 }
 
@@ -59,6 +68,42 @@ function selectReader(readerId) {
   setReaderPose(false);
 }
 
+// 渲染「步驟 0」牌組選擇卡片
+function renderDecks() {
+  const container = document.getElementById("deck-list");
+  if (!container) return;
+
+  container.innerHTML = TAROT_DECKS.map(deck => `
+    <div 
+      class="deck-card ${deck.id === selectedDeck.id ? "selected" : ""}" 
+      data-deck-id="${deck.id}"
+    >
+      <div class="deck-card-preview">
+        <img src="${deck.image}" alt="${deck.name}" />
+      </div>
+      <h4>${deck.name}</h4>
+      <p>${deck.description}</p>
+    </div>
+  `).join("");
+
+  container.querySelectorAll(".deck-card").forEach(card => {
+    card.addEventListener("click", () => {
+      selectDeck(card.dataset.deckId);
+    });
+  });
+}
+
+// 切換選擇的牌組
+function selectDeck(deckId) {
+  const found = TAROT_DECKS.find(d => d.id === deckId);
+  if (!found) return;
+  selectedDeck = found;
+
+  document.querySelectorAll(".deck-card").forEach(card => {
+    card.classList.toggle("selected", card.dataset.deckId === deckId);
+  });
+}
+
 // 雙姿態切換：isReading = true 切換成解牌姿態；false 恢復日常姿態
 function setReaderPose(isReading = false) {
   const imgEl = document.getElementById("active-reader-img");
@@ -83,11 +128,13 @@ function setReaderPose(isReading = false) {
 // 頁面載入時初始化
 document.addEventListener("DOMContentLoaded", () => {
   preloadReaderImages();
+  preloadDeckImages();
   renderReaders();
+  renderDecks();
   setReaderPose(false);
 });
 
-// 清理模型可能回傳的 Markdown 程式碼區塊標記（例如 ```json ... ```）
+// 清理模型可能回傳的 Markdown 程式碼區塊標記
 function cleanJsonText(rawText) {
   return rawText
     .replace(/^```json\s*/i, "")
@@ -176,7 +223,6 @@ document.getElementById("recommendBtn").addEventListener("click", async () => {
     const rawText = await callGemini(systemPrompt, userPrompt, schema);
     const result = JSON.parse(cleanJsonText(rawText));
     renderSpreadOptions(result);
-    // 隱藏步驟 0（選擇占卜師）並切換到步驟 2
     const stepReader = document.getElementById("step-reader");
     if (stepReader) stepReader.classList.add("hidden");
     switchStep("step1", "step2");
@@ -268,10 +314,11 @@ function renderPiles() {
 
     const div = document.createElement("div");
     div.className = `pile-card ${isSelected ? "selected" : ""}`;
+    div.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url('${selectedDeck.image}')`;
     div.innerHTML = `
       ${isSelected ? `<span class="pile-badge">${orderIdx + 1}</span>` : ""}
       <strong>第 ${index + 1} 疊</strong>
-      <span style="font-size:0.85rem;color:#a99ec9;">(${pile.length} 張)</span>
+      <span>(${pile.length} 張)</span>
     `;
     div.onclick = () => togglePileOrder(index);
     container.appendChild(div);
@@ -300,7 +347,7 @@ document.getElementById("confirmMergeBtn").addEventListener("click", () => {
   goToSpreadCards();
 });
 
-// 步驟 3 -> 步驟 4：攤牌抽牌
+// 步驟 3 -> 步驟 4：攤牌抽牌（動態套用選定的牌背圖）
 function goToSpreadCards() {
   pickedCards = [];
   const needed = selectedSpread.cardCount;
@@ -314,7 +361,7 @@ function goToSpreadCards() {
   currentDeck.forEach((card, index) => {
     const cardEl = document.createElement("div");
     cardEl.className = "card-back";
-    cardEl.textContent = "✦";
+    cardEl.style.backgroundImage = `url('${selectedDeck.image}')`;
     cardEl.onclick = () => pickCard(index, cardEl);
     spreadDiv.appendChild(cardEl);
   });
@@ -343,7 +390,7 @@ function pickCard(deckIndex, element) {
 // 步驟 4 -> 步驟 5：翻牌、切換解牌姿態並呼叫 AI 解讀
 async function revealAndInterpret() {
   switchStep("step4", "step5");
-  setReaderPose(true); // 切換為該占卜師的「解牌姿態」
+  setReaderPose(true);
 
   const displayDiv = document.getElementById("drawnCardsDisplay");
   displayDiv.innerHTML = "";
