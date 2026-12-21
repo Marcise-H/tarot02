@@ -14,7 +14,7 @@ const DECK_MASK_MAP = {
 };
 
 function getBasePath() {
-  return typeof CARD_BASE_PATH === "string" ? CARD_BASE_PATH : "";
+  return typeof CARD_BASE_PATH === "string" ? CARD_BASE_PATH : "images/";
 }
 
 function getFallbackImage() {
