@@ -86,7 +86,7 @@ body {
 }
 
 .option-grid--compact {
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
   margin-bottom: 16px;
 }
 
@@ -218,7 +218,7 @@ textarea {
   background-size: cover;
   background-position: center;
   background-color: #211842;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stack-left {
